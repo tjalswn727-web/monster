@@ -8,7 +8,7 @@
  *
  * 시트 구성 (없으면 자동 생성 + 헤더 세팅):
  *   학생목록, 감정단어, 학생에너지, 상황카드, 상황표현기록,
- *   감정일지, 매점상품, 구매기록, 몬스터보관함, 진화문장기록, 설정
+ *   감정일지, 매점상품, 구매기록, 몬스터보관함, 진화문장기록, 감정체크인기록, 설정
  */
 
 // ===== 공통 설정 =====
@@ -24,6 +24,7 @@ var SHEET_HEADERS = {
   '구매기록': ['구매ID', '학생', '날짜', '상품명', '차감에너지'],
   '몬스터보관함': ['기록ID', '학생', '날짜', '몬스터ID', '몬스터명', '몬스터이미지', '몬스터타입', '습득한감정', '진화여부'],
   '진화문장기록': ['기록ID', '학생', '날짜', '몬스터기록ID', '감정단어', '작성한문장'],
+  '감정체크인기록': ['기록ID', '학생', '날짜', '시간', '색상', '선택전략', '획득에너지'],
   '설정': ['key', 'value']
 };
 
@@ -31,7 +32,8 @@ var ENERGY_POLICY = {
   MATCHING: 200,
   SITUATION: 300,
   JOURNAL: 200,
-  EVOLVE: 100
+  EVOLVE: 100,
+  CHECKIN: 20
 };
 
 // ===== 엔트리 포인트 =====
@@ -61,6 +63,9 @@ function doGet(e) {
         break;
       case 'students':
         result = handleStudentList();
+        break;
+      case 'checkinToday':
+        result = handleCheckinToday(e.parameter.name);
         break;
       default:
         result = { ok: false, error: '알 수 없는 action: ' + action };
@@ -103,6 +108,9 @@ function doPost(e) {
         break;
       case 'setAvatar':
         result = handleSetAvatar(body.name, body.recordId);
+        break;
+      case 'checkin':
+        result = handleCheckin(body.name, body.color, body.strategy);
         break;
       case 'teacherAuth':
         result = handleTeacherAuth(body.pin);
@@ -179,6 +187,10 @@ function findRowIndexByValue(sheet, colIndex1based, value) {
 
 function todayStr() {
   return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+function nowTimeStr() {
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', 'HH:mm');
 }
 
 function newId(prefix) {
@@ -503,6 +515,29 @@ function handleStudentList() {
     return { name: s.학생이름, energy: s.보유에너지, avgScore: s.감정평균점수 };
   });
   return { ok: true, students: students };
+}
+
+/**
+ * 감정 체크인 — 하루 중 언제든, 몇 번이든 기록 가능 (활동 완료 여부 체크 없음).
+ * 학습보다 즉각적인 자기 인식·조절 지원이 목적이라 소액 에너지만 지급.
+ */
+function handleCheckin(name, color, strategy) {
+  if (!getStudentRow(name)) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+  appendRow('감정체크인기록', {
+    기록ID: newId('chk'), 학생: name, 날짜: todayStr(), 시간: nowTimeStr(),
+    색상: color, 선택전략: strategy || '', 획득에너지: ENERGY_POLICY.CHECKIN
+  });
+  var energy = adjustEnergy(name, '감정체크인', ENERGY_POLICY.CHECKIN, 0);
+  return { ok: true, gained: ENERGY_POLICY.CHECKIN, energy: energy };
+}
+
+/** 교사 관리자 모드 — 특정 학생의 오늘 체크인 타임라인(시간순) */
+function handleCheckinToday(name) {
+  var today = todayStr();
+  var list = sheetToObjects('감정체크인기록')
+    .filter(function (r) { return String(r.학생) === name && String(r.날짜) === today; })
+    .sort(function (a, b) { return String(a.시간) < String(b.시간) ? -1 : 1; });
+  return { ok: true, checkins: list };
 }
 
 function handleTeacherAuth(pin) {
