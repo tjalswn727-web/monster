@@ -259,10 +259,13 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
 .empty-hint{text-align:center; color: var(--ink-soft); padding: 30px 10px; font-size:14px;}
 
 .dex-grid{display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; margin-top:10px;}
-.dex-slot{background:#fff; border-radius:12px; padding:6px; text-align:center; box-shadow: var(--shadow-sm);}
+.dex-slot{background:#fff; border-radius:12px; padding:6px; text-align:center; box-shadow: var(--shadow-sm); position:relative;}
 .dex-slot img{width:100%; aspect-ratio:1; object-fit:contain;}
 .dex-slot.uncaught img{filter: brightness(0); opacity:.55;}
 .dex-slot .dname{font-size:9px; margin-top:2px; color: var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.dex-slot.selectable{cursor:pointer;}
+.dex-slot.selectable:active{transform: scale(.94);}
+.dex-slot .dex-star{position:absolute; top:2px; left:2px; font-size:12px;}
 .type-filter-row{display:flex; gap:6px; overflow-x:auto; padding: 4px 2px 10px; -webkit-overflow-scrolling:touch;}
 .type-filter-row .chip{flex-shrink:0; padding: 8px 14px; font-size:12px;}
 
@@ -284,14 +287,14 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
 .modal .modal-emotions .em-word{font-weight:800; color: var(--primary-dark);}
 .modal .modal-emotions .em-mean{font-size:13px; color: var(--ink-soft); margin-top:2px;}
 
-.breath-circle{
-  width:140px; height:140px; margin: 20px auto; border-radius:50%;
-  background: radial-gradient(circle, #a29bfe, var(--primary));
-  animation: breathe 6s ease-in-out infinite; display:flex; align-items:center; justify-content:center;
-  color:#fff; font-family: var(--font-num); font-size:30px; box-shadow: var(--shadow);
+.sentence-quiz-list{text-align:left; margin: 12px 0; max-height: 44vh; overflow-y:auto;}
+.sentence-row{margin-bottom:14px;}
+.sentence-row label{display:block; font-weight:800; color: var(--primary-dark); margin-bottom:6px; font-size:14px;}
+.sentence-row input{
+  width:100%; padding:11px 13px; border-radius:12px; border:2px solid var(--card-line); font-size:14px; background:#fff;
 }
-@keyframes breathe{0%,100%{transform:scale(.75);} 50%{transform:scale(1.15);}}
-.breath-text{font-size:16px; font-weight:700; color: var(--primary-dark); min-height:24px;}
+.sentence-row input:focus{outline:none; border-color: var(--primary);}
+.sentence-row input.ok{border-color: var(--secondary); background:#eafff5;}
 
 .sparkle-wrap{position:relative; width:170px; height:170px; margin:16px auto;}
 .sparkle-wrap img{width:100%; height:100%; object-fit:contain; animation: sparkleGlow 1.2s ease infinite alternate;}
@@ -483,7 +486,7 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
       <h2 id="dexTitle">도감</h2>
       <span style="width:60px"></span>
     </div>
-    <p style="font-size:12px; color:var(--ink-soft); text-align:center; margin-top:-4px;">현재 도전할 수 있는 감정 몬스터는 1세대 도감 중 35종이에요!</p>
+    <p style="font-size:12px; color:var(--ink-soft); text-align:center; margin-top:-4px;">1세대 감정 몬스터 도감 151종에 모두 도전해보세요! 도감에서 몬스터를 탭하면 사원증 대표 몬스터로 설정할 수 있어요.</p>
     <div class="type-filter-row" id="typeFilterRow"></div>
     <div class="dex-grid" id="dexGrid"></div>
   </section>
@@ -552,6 +555,7 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
     <h3 id="detailMonsterName"></h3>
     <p id="detailMonsterDate" style="margin-top:-8px; font-size:13px;"></p>
     <div class="modal-emotions" id="detailEmotions"></div>
+    <p id="detailFinalNote" class="hidden" style="font-size:13px; color:var(--ink-soft);">⭐ 이미 최종 진화형이에요!</p>
     <div class="btn-row" style="justify-content:center; margin-top:10px;">
       <button class="btn secondary" id="detailShareBtn">공유하기 📤</button>
       <button class="btn warn hidden" id="detailEvolveBtn">진화시키기 ✨</button>
@@ -563,19 +567,22 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
 <div class="overlay" id="overlayEvolveConfirm">
   <div class="modal">
     <h3>진화시키겠습니까?</h3>
-    <p>30초 동안 함께 숨쉬기 명상을 하면 감정 몬스터가 진화해요. 진화는 몬스터마다 한 번만 할 수 있어요.</p>
+    <p>오늘 습득한 감정 단어들을 넣어서 짧은 문장을 모두 완성하면 감정 몬스터가 진화해요. 진화는 몬스터마다 한 번만 할 수 있어요.</p>
     <div class="btn-row" style="justify-content:center; margin-top:10px;">
       <button class="btn secondary" id="evolveCancelBtn">아니요</button>
-      <button class="btn" id="evolveAcceptBtn">네, 진화할래요</button>
+      <button class="btn" id="evolveAcceptBtn">네, 문장 지으러 갈래요</button>
     </div>
   </div>
 </div>
 
-<div class="overlay" id="overlayMeditation">
+<div class="overlay" id="overlaySentenceQuiz">
   <div class="modal">
-    <h3>숨쉬기 명상</h3>
-    <div class="breath-circle" id="breathCircle">30</div>
-    <div class="breath-text" id="breathText">숨을 크게 들이쉬어요...</div>
+    <h3>문장 짓기 ✏️</h3>
+    <p>아래 감정 단어를 넣어서 짧은 문장을 완성해보세요! 예) "감동"이면 → 친구가 나를 위해서 물건을 빌려줬어요. 감동이에요.</p>
+    <div id="sentenceQuizList" class="sentence-quiz-list"></div>
+    <button class="btn block" id="sentenceQuizSubmitBtn" style="margin-top:10px;" disabled>진화하기 ✨</button>
+    <button class="btn ghost" id="sentenceQuizCancelBtn" style="margin-top:6px;">취소</button>
+    <div id="sentenceQuizMsg" style="color:var(--danger); font-size:13px; min-height:18px; margin-top:6px;"></div>
   </div>
 </div>
 
@@ -586,6 +593,19 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
     <p id="evolveDoneName" style="font-weight:800; color:var(--primary-dark);"></p>
     <p>에너지 +100을 받았어요!</p>
     <button class="btn block" id="evolveDoneOkBtn">확인</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlayAvatarConfirm">
+  <div class="modal">
+    <h3>사원증 대표 몬스터</h3>
+    <img id="avatarConfirmImg" src="" style="width:100px; height:100px; object-fit:contain; margin:8px auto;">
+    <p id="avatarConfirmName" style="font-weight:800; color:var(--primary-dark);"></p>
+    <p>이 몬스터를 사원증 대표 몬스터로 설정할까요?</p>
+    <div class="btn-row" style="justify-content:center; margin-top:10px;">
+      <button class="btn secondary" id="avatarConfirmNoBtn">아니요</button>
+      <button class="btn" id="avatarConfirmYesBtn">네, 설정할래요</button>
+    </div>
   </div>
 </div>
 
@@ -741,18 +761,101 @@ const SITUATION_CARDS = [
 [24,'어려운 문제를 스스로 풀어냈어요.',['뿌듯함','성취감','자신감','대견함']]
 ].map(r => ({id:r[0], desc:r[1], choices:r[2]}));
 
-// 감정 몬스터 도전 가능 풀 (1세대 35종, 국가도감번호 기준)
-const POKEMON_POOL = [
-[1,'이상해씨',['풀','독']],[4,'파이리',['불꽃']],[7,'꼬부기',['물']],[10,'캐터피',['벌레']],
-[13,'뿔충이',['벌레','독']],[16,'구구',['노말','비행']],[19,'꼬렛',['노말']],[21,'깨비참',['노말','비행']],
-[23,'아보',['독']],[25,'피카츄',['전기']],[27,'모래두지',['땅']],[29,'니드런♀',['독']],
-[32,'니드런♂',['독']],[35,'삐삐',['페어리']],[37,'식스테일',['불꽃']],[39,'푸린',['노말','페어리']],
-[41,'주뱃',['독','비행']],[43,'뚜벅쵸',['풀','독']],[46,'파라스',['벌레','풀']],[48,'콘팡이',['벌레','독']],
-[50,'디그다',['땅']],[52,'나옹',['노말']],[54,'고라파덕',['물']],[56,'망키',['격투']],
-[58,'가디',['불꽃']],[60,'발챙이',['물']],[63,'아발자',['에스퍼']],[66,'알통몬',['격투']],
-[69,'모다피',['풀','독']],[72,'왕눈해',['물','독']],[74,'꼬마돌',['바위','땅']],[77,'포니타',['불꽃']],
-[79,'슬리프',['에스퍼']],[81,'코일',['전기','강철']],[84,'두두',['노말','비행']]
-].map(r => ({id:r[0], name:r[1], types:r[2]}));
+// 감정 몬스터 도전 가능 풀 — 1세대 국가도감 전체 151종.
+// 각 행: [번호, 한글이름, 타입배열, 진화형(없으면 null / 하나면 번호 / 갈래진화면 배열)]
+const POKEMON_DATA = [
+[1,'이상해씨',['풀','독'],2],[2,'이상해풀',['풀','독'],3],[3,'이상해꽃',['풀','독'],null],
+[4,'파이리',['불꽃'],5],[5,'리자드',['불꽃'],6],[6,'리자몽',['불꽃','비행'],null],
+[7,'꼬부기',['물'],8],[8,'어니부기',['물'],9],[9,'거북왕',['물'],null],
+[10,'캐터피',['벌레'],11],[11,'단데기',['벌레'],12],[12,'버터플',['벌레','비행'],null],
+[13,'뿔충이',['벌레','독'],14],[14,'딱충이',['벌레','독'],15],[15,'독침붕',['벌레','독'],null],
+[16,'구구',['노말','비행'],17],[17,'피죤',['노말','비행'],18],[18,'피죤투',['노말','비행'],null],
+[19,'꼬렛',['노말'],20],[20,'레트라',['노말'],null],
+[21,'깨비참',['노말','비행'],22],[22,'깨비드릴조',['노말','비행'],null],
+[23,'아보',['독'],24],[24,'아보크',['독'],null],
+[25,'피카츄',['전기'],26],[26,'라이츄',['전기'],null],
+[27,'모래두지',['땅'],28],[28,'고지',['땅'],null],
+[29,'니드런♀',['독'],30],[30,'니드리나',['독'],31],[31,'니드퀸',['독','땅'],null],
+[32,'니드런♂',['독'],33],[33,'니드리노',['독'],34],[34,'니드킹',['독','땅'],null],
+[35,'삐삐',['페어리'],36],[36,'픽시',['페어리'],null],
+[37,'식스테일',['불꽃'],38],[38,'나인테일',['불꽃'],null],
+[39,'푸린',['노말','페어리'],40],[40,'푸크린',['노말','페어리'],null],
+[41,'주뱃',['독','비행'],42],[42,'골뱃',['독','비행'],null],
+[43,'뚜벅쵸',['풀','독'],44],[44,'냄새꼬',['풀','독'],45],[45,'라플레시아',['풀','독'],null],
+[46,'파라스',['벌레','풀'],47],[47,'파라섹트',['벌레','풀'],null],
+[48,'콘팡이',['벌레','독'],49],[49,'도나리',['벌레','독'],null],
+[50,'디그다',['땅'],51],[51,'닥트리오',['땅'],null],
+[52,'나옹',['노말'],53],[53,'페르시온',['노말'],null],
+[54,'고라파덕',['물'],55],[55,'골덕',['물'],null],
+[56,'망키',['격투'],57],[57,'성원숭',['격투'],null],
+[58,'가디',['불꽃'],59],[59,'윈디',['불꽃'],null],
+[60,'발챙이',['물'],61],[61,'슈륙챙이',['물'],62],[62,'강챙이',['물','격투'],null],
+[63,'아발자',['에스퍼'],64],[64,'요가램',['에스퍼'],65],[65,'후딘',['에스퍼'],null],
+[66,'알통몬',['격투'],67],[67,'근육몬',['격투'],68],[68,'괴력몬',['격투'],null],
+[69,'모다피',['풀','독'],70],[70,'우츠동',['풀','독'],71],[71,'우츠보트',['풀','독'],null],
+[72,'왕눈해',['물','독'],73],[73,'독파리',['물','독'],null],
+[74,'꼬마돌',['바위','땅'],75],[75,'데구리',['바위','땅'],76],[76,'딱구리',['바위','땅'],null],
+[77,'포니타',['불꽃'],78],[78,'날쌩마',['불꽃'],null],
+[79,'슬리프',['물','에스퍼'],80],[80,'슬리퍼',['물','에스퍼'],null],
+[81,'코일',['전기','강철'],82],[82,'레어코일',['전기','강철'],null],
+[83,'파오리',['노말','비행'],null],
+[84,'두두',['노말','비행'],85],[85,'두트리오',['노말','비행'],null],
+[86,'쥬쥬',['물'],87],[87,'쥬레곤',['물','얼음'],null],
+[88,'질퍽이',['독'],89],[89,'질뻐기',['독'],null],
+[90,'셀러',['물'],91],[91,'파르셀',['물','얼음'],null],
+[92,'고오스',['고스트','독'],93],[93,'고우스트',['고스트','독'],94],[94,'팬텀',['고스트','독'],null],
+[95,'롱스톤',['바위','땅'],null],
+[96,'슬리프울',['에스퍼'],97],[97,'슬리퍼드',['에스퍼'],null],
+[98,'크랩',['물'],99],[99,'킹크랩',['물'],null],
+[100,'찌리리공',['전기'],101],[101,'붐볼',['전기'],null],
+[102,'아라리',['풀','에스퍼'],103],[103,'나시',['풀','에스퍼'],null],
+[104,'탕구리',['땅'],105],[105,'텅구리',['땅'],null],
+[106,'시라소몬',['격투'],null],
+[107,'홍수몬',['격투'],null],
+[108,'내루미',['노말'],null],
+[109,'또가스',['독'],110],[110,'또도가스',['독'],null],
+[111,'뿔카노',['땅','바위'],112],[112,'코뿌리',['땅','바위'],null],
+[113,'럭키',['노말'],null],
+[114,'덩쿠리',['풀'],null],
+[115,'캥카',['노말'],null],
+[116,'쏘드라',['물'],117],[117,'시드라',['물'],null],
+[118,'콘치',['물'],119],[119,'골디안',['물'],null],
+[120,'별가사리',['물'],121],[121,'아쿠스타',['물','에스퍼'],null],
+[122,'마임맨',['에스퍼','페어리'],null],
+[123,'스라크',['벌레','비행'],null],
+[124,'루주라',['얼음','에스퍼'],null],
+[125,'에레브',['전기'],null],
+[126,'마그마',['불꽃'],null],
+[127,'쁘사이저',['벌레'],null],
+[128,'켄타로스',['노말'],null],
+[129,'잉어킹',['물'],130],[130,'갸라도스',['물','비행'],null],
+[131,'라프라스',['물','얼음'],null],
+[132,'메타몽',['노말'],null],
+[133,'이브이',['노말'],[134,135,136]],
+[134,'샤미드',['물'],null],[135,'쥬피썬더',['전기'],null],[136,'부스터',['불꽃'],null],
+[137,'폴리곤',['노말'],null],
+[138,'암나이트',['바위','물'],139],[139,'암스타',['바위','물'],null],
+[140,'투구',['바위','물'],141],[141,'투구푸스',['바위','물'],null],
+[142,'프테라',['바위','비행'],null],
+[143,'잠만보',['노말'],null],
+[144,'프리져',['얼음','비행'],null],
+[145,'썬더',['전기','비행'],null],
+[146,'파이어',['불꽃','비행'],null],
+[147,'미뇽',['드래곤'],148],[148,'신뇽',['드래곤'],149],[149,'망나뇽',['드래곤','비행'],null],
+[150,'뮤츠',['에스퍼'],null],
+[151,'뮤',['에스퍼'],null]
+].map(r => ({id:r[0], name:r[1], types:r[2], evo:r[3]}));
+
+const POKEMON_MAP = new Map(POKEMON_DATA.map(p => [p.id, p]));
+const POKEMON_ALL_IDS = POKEMON_DATA.map(p => p.id);
+
+/** 진화 가능한 다음 형태 목록 반환 (갈래 진화는 여러 개, 없으면 빈 배열) */
+function getEvolutionOptions(id){
+  const p = POKEMON_MAP.get(Number(id));
+  if(!p || !p.evo) return [];
+  const evoIds = Array.isArray(p.evo) ? p.evo : [p.evo];
+  return evoIds.map(eid => POKEMON_MAP.get(eid)).filter(Boolean);
+}
 
 const POKEMON_TYPES_ALL = ['전체','노말','불꽃','물','전기','풀','얼음','격투','독','땅','비행','에스퍼','벌레','바위','고스트','드래곤','악','강철','페어리'];
 
@@ -853,8 +956,13 @@ const Demo = {
     const ledger = LocalDB.read('ledger', []);
     const today = todayStr();
     const done = (act) => ledger.some(r => r.학생===name && r.날짜===today && r.활동===act);
+    let avatar = null;
+    if(student.대표몬스터기록ID){
+      const rec = LocalDB.read('vault', []).find(v => v.기록ID === student.대표몬스터기록ID && v.학생 === name);
+      if(rec) avatar = {recordId: rec.기록ID, image: rec.몬스터이미지, name: rec.몬스터명};
+    }
     return {ok:true, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수},
-      doneToday:{matching:done('카드매칭'), situation:done('상황표현'), journal:done('주식회사일지')}};
+      doneToday:{matching:done('카드매칭'), situation:done('상황표현'), journal:done('주식회사일지')}, avatar};
   },
   adjustEnergy(name, activity, gained, used){
     const students = LocalDB.read('students', []);
@@ -921,16 +1029,36 @@ const Demo = {
     LocalDB.write('purchases', purchases);
     return {ok:true, energy, productName:item.상품명};
   },
-  evolve(name, recordId){
+  evolve(name, recordId, monster, sentences){
     const vault = LocalDB.read('vault', []);
     const rec = vault.find(v => v.기록ID === recordId);
     if(!rec) return {ok:false, error:'몬스터 기록을 찾을 수 없습니다.'};
     if(rec.학생 !== name) return {ok:false, error:'내 몬스터가 아니에요.'};
     if(rec.진화여부 === 'Y') return {ok:false, error:'이미 진화한 몬스터예요.'};
-    rec.진화여부 = 'Y';
+    if(!monster || !monster.id) return {ok:false, error:'진화할 몬스터 정보가 없어요.'};
+    if(!sentences || !sentences.length) return {ok:false, error:'문장을 모두 작성해주세요.'};
+    for(const s of sentences){
+      const text = String(s.sentence||'').trim();
+      if(text.length < 2 || !text.includes(s.word)) return {ok:false, error:`"${s.word}" 단어가 들어간 문장을 완성해주세요.`};
+    }
+    rec.몬스터ID = monster.id; rec.몬스터명 = monster.name; rec.몬스터이미지 = monster.image;
+    rec.몬스터타입 = (monster.types||[]).join(','); rec.진화여부 = 'Y';
     LocalDB.write('vault', vault);
+    const sentenceLog = LocalDB.read('evolutionSentences', []);
+    sentences.forEach(s => sentenceLog.push({기록ID:genId('sen'), 학생:name, 날짜:todayStr(), 몬스터기록ID:recordId, 감정단어:s.word, 작성한문장:s.sentence}));
+    LocalDB.write('evolutionSentences', sentenceLog);
     const energy = this.adjustEnergy(name,'몬스터진화',100,0);
     return {ok:true, gained:100, energy};
+  },
+  setAvatar(name, recordId){
+    const owns = LocalDB.read('vault', []).some(v => v.기록ID === recordId && v.학생 === name);
+    if(!owns) return {ok:false, error:'내 몬스터가 아니에요.'};
+    const students = LocalDB.read('students', []);
+    const s = students.find(x => x.학생이름 === name);
+    if(!s) return {ok:false, error:'학생을 찾을 수 없습니다.'};
+    s.대표몬스터기록ID = recordId;
+    this.saveStudents(students);
+    return {ok:true};
   },
   vaultMine(name){ return {ok:true, vault: LocalDB.read('vault', []).filter(v=>v.학생===name)}; },
   vaultAll(){ return {ok:true, vault: LocalDB.read('vault', [])}; },
@@ -1008,12 +1136,19 @@ const Api = {
     }
     return Demo.purchase(name, productId);
   },
-  async evolve(name, recordId){
+  async evolve(name, recordId, monster, sentences){
     if(isConnected()){
-      try{ return await remotePost('evolve', {name, recordId}); }
+      try{ return await remotePost('evolve', {name, recordId, monster, sentences}); }
       catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
     }
-    return Demo.evolve(name, recordId);
+    return Demo.evolve(name, recordId, monster, sentences);
+  },
+  async setAvatar(name, recordId){
+    if(isConnected()){
+      try{ return await remotePost('setAvatar', {name, recordId}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.setAvatar(name, recordId);
   },
   async vaultMine(name){
     if(isConnected()){
@@ -1063,7 +1198,9 @@ const state = {
   journal: {score:0, emotions:[]},
   vaultMine: [],
   currentDetailRecord: null,
-  dexMode: 'mine'
+  dexMode: 'mine',
+  avatarRecordId: null,
+  pendingAvatar: null
 };
 
 // ===================== 5. 유틸 =====================
@@ -1165,6 +1302,7 @@ async function refreshState(){
   if(res.ok){
     state.student = res.student;
     state.doneToday = res.doneToday;
+    state.avatarRecordId = res.avatar ? res.avatar.recordId : null;
   }
 }
 
@@ -1189,11 +1327,12 @@ function renderDashboard(){
   $('#idSub').textContent = '감정평균점수 ' + (s.avgScore ? s.avgScore : '아직 없음');
   $('#doneEarn').classList.toggle('hidden', !state.doneToday.matching || !state.doneToday.situation);
   $('#doneJournal').classList.toggle('hidden', !state.doneToday.journal);
-  // 최근 몬스터 아바타
+  // 사원증 대표 몬스터 (도감에서 직접 고른 몬스터 우선, 없으면 최근 획득 몬스터)
   Api.vaultMine(s.name).then(res=>{
     if(res.ok && res.vault.length){
-      const last = res.vault[res.vault.length-1];
-      $('#idAvatar').innerHTML = `<img src="${last.몬스터이미지}" alt="${last.몬스터명}">`;
+      let rec = state.avatarRecordId ? res.vault.find(v => v.기록ID === state.avatarRecordId) : null;
+      if(!rec) rec = res.vault[res.vault.length-1];
+      $('#idAvatar').innerHTML = `<img src="${rec.몬스터이미지}" alt="${rec.몬스터명}">`;
     }
   });
   refreshConnBadge();
@@ -1421,7 +1560,8 @@ $('#submitSituationBtn').addEventListener('click', async () => {
 });
 
 async function drawMonster(){
-  const pick = POKEMON_POOL[Math.floor(Math.random()*POKEMON_POOL.length)];
+  const pickId = POKEMON_ALL_IDS[Math.floor(Math.random()*POKEMON_ALL_IDS.length)];
+  const pick = POKEMON_MAP.get(pickId);
   let image = spriteUrl(pick.id), types = pick.types;
   try{
     const res = await fetchWithTimeout(`https://pokeapi.co/api/v2/pokemon/${pick.id}`, {}, CONFIG.REQUEST_TIMEOUT_MS);
@@ -1596,7 +1736,9 @@ function openVaultDetail(rec){
     const meaning = findEmotionMeaning(e);
     return `<div class="em-row"><div class="em-word">${e}</div>${meaning ? `<div class="em-mean">${meaning}</div>` : ''}</div>`;
   }).join('') || '<p>습득한 감정 정보가 없어요.</p>';
-  $('#detailEvolveBtn').classList.toggle('hidden', rec.진화여부 === 'Y');
+  const canEvolve = rec.진화여부 !== 'Y' && getEvolutionOptions(rec.몬스터ID).length > 0;
+  $('#detailEvolveBtn').classList.toggle('hidden', !canEvolve);
+  $('#detailFinalNote').classList.toggle('hidden', !(rec.진화여부 !== 'Y' && getEvolutionOptions(rec.몬스터ID).length === 0));
   $('#overlayVaultDetail').classList.add('active');
 }
 $('#detailCloseBtn').addEventListener('click', () => $('#overlayVaultDetail').classList.remove('active'));
@@ -1619,37 +1761,66 @@ $('#detailEvolveBtn').addEventListener('click', () => {
 $('#evolveCancelBtn').addEventListener('click', () => $('#overlayEvolveConfirm').classList.remove('active'));
 $('#evolveAcceptBtn').addEventListener('click', () => {
   $('#overlayEvolveConfirm').classList.remove('active');
-  runMeditation();
+  openSentenceQuiz(state.currentDetailRecord);
 });
 
-function runMeditation(){
-  $('#overlayMeditation').classList.add('active');
-  let sec = 30;
-  const circle = $('#breathCircle'), text = $('#breathText');
-  circle.textContent = sec;
-  const phrases = ['숨을 크게 들이쉬어요...', '천천히 내쉬어요...'];
-  let phaseIdx = 0;
-  text.textContent = phrases[0];
-  const phaseTimer = setInterval(() => { phaseIdx = (phaseIdx+1)%2; text.textContent = phrases[phaseIdx]; }, 3000);
-  const timer = setInterval(async () => {
-    sec--;
-    circle.textContent = sec;
-    if(sec <= 0){
-      clearInterval(timer); clearInterval(phaseTimer);
-      $('#overlayMeditation').classList.remove('active');
-      const rec = state.currentDetailRecord;
-      const res = await Api.evolve(state.student.name, rec.기록ID);
-      if(!res.ok){ toast(res.error || '진화에 실패했어요.'); return; }
-      state.student.energy = res.energy;
-      rec.진화여부 = 'Y';
-      $('#evolveDoneImg').src = rec.몬스터이미지;
-      $('#evolveDoneName').textContent = rec.몬스터명 + ' 진화 완료!';
-      $('#overlayEvolveDone').classList.add('active');
-      renderDashboard();
-      await openVault();
-    }
-  }, 1000);
+// ---- 문장 짓기로 진화하기 ----
+function openSentenceQuiz(rec){
+  const words = String(rec.습득한감정||'').split(',').filter(Boolean);
+  const list = $('#sentenceQuizList');
+  list.innerHTML = '';
+  words.forEach(w => {
+    const row = document.createElement('div');
+    row.className = 'sentence-row';
+    row.innerHTML = `<label>"${w}"이(가) 들어간 문장을 지어보세요</label><input type="text" data-word="${w}" placeholder="예) 친구가 나를 위해 선물을 준비해줬어요. ${w}이에요.">`;
+    list.appendChild(row);
+  });
+  $('#sentenceQuizMsg').textContent = '';
+  updateSentenceQuizState();
+  $('#overlaySentenceQuiz').classList.add('active');
 }
+function updateSentenceQuizState(){
+  const inputs = $all('#sentenceQuizList input');
+  inputs.forEach(inp => {
+    const v = inp.value.trim();
+    inp.classList.toggle('ok', v.length >= 2 && v.includes(inp.dataset.word));
+  });
+  const ok = inputs.length > 0 && inputs.every(inp => inp.classList.contains('ok'));
+  $('#sentenceQuizSubmitBtn').disabled = !ok;
+}
+$('#sentenceQuizList').addEventListener('input', updateSentenceQuizState);
+$('#sentenceQuizCancelBtn').addEventListener('click', () => $('#overlaySentenceQuiz').classList.remove('active'));
+$('#sentenceQuizSubmitBtn').addEventListener('click', async () => {
+  const rec = state.currentDetailRecord;
+  const options = getEvolutionOptions(rec.몬스터ID);
+  if(!options.length){ $('#sentenceQuizMsg').textContent = '이 몬스터는 더 진화할 수 없어요.'; return; }
+  const inputs = $all('#sentenceQuizList input');
+  const sentences = inputs.map(inp => ({word: inp.dataset.word, sentence: inp.value.trim()}));
+  $('#sentenceQuizSubmitBtn').disabled = true;
+
+  const evolved = options[Math.floor(Math.random()*options.length)];
+  const monster = {id: evolved.id, name: evolved.name, types: evolved.types, image: spriteUrl(evolved.id)};
+  try{
+    const res = await fetchWithTimeout(`https://pokeapi.co/api/v2/pokemon/${evolved.id}`, {}, CONFIG.REQUEST_TIMEOUT_MS);
+    if(res.ok){
+      const data = await res.json();
+      const art = data.sprites && data.sprites.other && data.sprites.other['official-artwork'];
+      if(art && art.front_default) monster.image = art.front_default;
+    }
+  } catch(e){ /* 타임아웃/오프라인 → 로컬 폴백 이미지 사용 */ }
+
+  const apiRes = await Api.evolve(state.student.name, rec.기록ID, monster, sentences);
+  if(!apiRes.ok){ $('#sentenceQuizMsg').textContent = apiRes.error || '진화에 실패했어요.'; $('#sentenceQuizSubmitBtn').disabled = false; return; }
+  state.student.energy = apiRes.energy;
+  rec.몬스터ID = monster.id; rec.몬스터명 = monster.name; rec.몬스터이미지 = monster.image;
+  rec.몬스터타입 = monster.types.join(','); rec.진화여부 = 'Y';
+  $('#overlaySentenceQuiz').classList.remove('active');
+  $('#evolveDoneImg').src = monster.image;
+  $('#evolveDoneName').textContent = monster.name + '(으)로 진화 완료!';
+  $('#overlayEvolveDone').classList.add('active');
+  renderDashboard();
+  await openVault();
+});
 $('#evolveDoneOkBtn').addEventListener('click', () => $('#overlayEvolveDone').classList.remove('active'));
 
 // ---- 도감 ----
@@ -1681,10 +1852,11 @@ function renderTypeFilters(){
 function renderDexGrid(){
   const grid = $('#dexGrid');
   grid.innerHTML = '';
+  const isMine = state.dexMode === 'mine';
   const caughtMap = {};
   (state.dexVault||[]).forEach(v => {
     const id = Number(v.몬스터ID);
-    if(!caughtMap[id]) caughtMap[id] = {name:v.몬스터명, types:String(v.몬스터타입||'').split(',').filter(Boolean)};
+    if(!caughtMap[id]) caughtMap[id] = {name:v.몬스터명, types:String(v.몬스터타입||'').split(',').filter(Boolean), recordId:v.기록ID};
   });
   for(let id=1; id<=151; id++){
     const caught = caughtMap[id];
@@ -1693,11 +1865,36 @@ function renderDexGrid(){
       if(!caught.types.includes(currentTypeFilter)) continue;
     }
     const slot = document.createElement('div');
-    slot.className = 'dex-slot' + (caught ? '' : ' uncaught');
-    slot.innerHTML = `<img src="${spriteUrl(id)}" alt=""><div class="dname">${caught ? caught.name : '???'}</div>`;
+    const isAvatar = caught && isMine && caught.recordId === state.avatarRecordId;
+    slot.className = 'dex-slot' + (caught ? '' : ' uncaught') + (isMine && caught ? ' selectable' : '');
+    slot.innerHTML = `${isAvatar ? '<div class="dex-star">⭐</div>' : ''}<img src="${spriteUrl(id)}" alt=""><div class="dname">${caught ? caught.name : '???'}</div>`;
+    if(isMine && caught){
+      slot.title = '탭해서 사원증 대표 몬스터로 설정';
+      slot.addEventListener('click', () => openAvatarConfirm(caught.recordId, caught.name, spriteUrl(id)));
+    }
     grid.appendChild(slot);
   }
 }
+
+// ---- 사원증 대표 몬스터 선택 ----
+function openAvatarConfirm(recordId, name, image){
+  state.pendingAvatar = {recordId, name, image};
+  $('#avatarConfirmImg').src = image;
+  $('#avatarConfirmName').textContent = name;
+  $('#overlayAvatarConfirm').classList.add('active');
+}
+$('#avatarConfirmNoBtn').addEventListener('click', () => $('#overlayAvatarConfirm').classList.remove('active'));
+$('#avatarConfirmYesBtn').addEventListener('click', async () => {
+  const p = state.pendingAvatar;
+  if(!p) return;
+  const res = await Api.setAvatar(state.student.name, p.recordId);
+  $('#overlayAvatarConfirm').classList.remove('active');
+  if(!res.ok){ toast(res.error || '설정에 실패했어요.'); return; }
+  state.avatarRecordId = p.recordId;
+  toast(`${p.name}(을)를 사원증 대표 몬스터로 설정했어요!`);
+  renderDashboard();
+  renderDexGrid();
+});
 
 // ===================== 12. 교사 관리자 모드 =====================
 let teacherPinBuffer = '';

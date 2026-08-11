@@ -8,13 +8,13 @@
  *
  * 시트 구성 (없으면 자동 생성 + 헤더 세팅):
  *   학생목록, 감정단어, 학생에너지, 상황카드, 상황표현기록,
- *   감정일지, 매점상품, 구매기록, 몬스터보관함, 설정
+ *   감정일지, 매점상품, 구매기록, 몬스터보관함, 진화문장기록, 설정
  */
 
 // ===== 공통 설정 =====
 
 var SHEET_HEADERS = {
-  '학생목록': ['학생이름', 'PIN', '보유에너지', '감정평균점수'],
+  '학생목록': ['학생이름', 'PIN', '보유에너지', '감정평균점수', '대표몬스터기록ID'],
   '감정단어': ['번호', '카테고리', '단어', '뜻'],
   '학생에너지': ['기록ID', '학생', '날짜', '활동', '획득에너지', '사용에너지'],
   '상황카드': ['상황ID', '상황설명', '감정후보1', '감정후보2', '감정후보3', '감정후보4'],
@@ -23,6 +23,7 @@ var SHEET_HEADERS = {
   '매점상품': ['상품ID', '상품명', '필요에너지', '재고수량'],
   '구매기록': ['구매ID', '학생', '날짜', '상품명', '차감에너지'],
   '몬스터보관함': ['기록ID', '학생', '날짜', '몬스터ID', '몬스터명', '몬스터이미지', '몬스터타입', '습득한감정', '진화여부'],
+  '진화문장기록': ['기록ID', '학생', '날짜', '몬스터기록ID', '감정단어', '작성한문장'],
   '설정': ['key', 'value']
 };
 
@@ -98,7 +99,10 @@ function doPost(e) {
         result = handlePurchase(body.name, body.productId);
         break;
       case 'evolve':
-        result = handleEvolve(body.name, body.recordId);
+        result = handleEvolve(body.name, body.recordId, body.monster, body.sentences);
+        break;
+      case 'setAvatar':
+        result = handleSetAvatar(body.name, body.recordId);
         break;
       case 'teacherAuth':
         result = handleTeacherAuth(body.pin);
@@ -194,6 +198,17 @@ function ensureDefaultSettings() {
   if (sheet.getLastRow() < 2) {
     appendRow('설정', { key: 'TEACHER_PIN', value: '0000' });
   }
+}
+
+/** 시트에 특정 헤더 컬럼이 없으면 맨 뒤에 추가하고, 그 1-based 컬럼 번호를 반환 (기존 시트 마이그레이션용) */
+function ensureColumn(sheetName, colName) {
+  var sheet = getSheet(sheetName);
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var idx = headers.indexOf(colName);
+  if (idx !== -1) return idx + 1;
+  sheet.getRange(1, lastCol + 1).setValue(colName);
+  return lastCol + 1;
 }
 
 // ===== 학생 관련 =====
@@ -302,6 +317,14 @@ function handleLogin(name, pin) {
 function handleState(name) {
   var student = getStudentRow(name);
   if (!student) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+  var avatar = null;
+  var favId = student['대표몬스터기록ID'];
+  if (favId) {
+    var rec = sheetToObjects('몬스터보관함').find(function (v) {
+      return String(v.기록ID) === String(favId) && String(v.학생) === name;
+    });
+    if (rec) avatar = { recordId: rec.기록ID, image: rec.몬스터이미지, name: rec.몬스터명 };
+  }
   return {
     ok: true,
     student: { name: student.학생이름, energy: student.보유에너지, avgScore: student.감정평균점수 },
@@ -309,8 +332,23 @@ function handleState(name) {
       matching: hasActivityToday(name, '카드매칭'),
       situation: hasActivityToday(name, '상황표현'),
       journal: hasActivityToday(name, '주식회사일지')
-    }
+    },
+    avatar: avatar
   };
+}
+
+/** 학생이 도감에서 고른 몬스터를 사원증 대표 아바타로 저장 */
+function handleSetAvatar(name, recordId) {
+  var owns = sheetToObjects('몬스터보관함').some(function (v) {
+    return String(v.기록ID) === String(recordId) && String(v.학생) === name;
+  });
+  if (!owns) return { ok: false, error: '내 몬스터가 아니에요.' };
+  var sheet = getSheet('학생목록');
+  var idx = findRowIndexByValue(sheet, 1, name);
+  if (idx === -1) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+  var col = ensureColumn('학생목록', '대표몬스터기록ID');
+  sheet.getRange(idx, col).setValue(recordId);
+  return { ok: true };
 }
 
 function handleMatching(name, words) {
@@ -405,18 +443,48 @@ function handlePurchase(name, productId) {
   return { ok: true, energy: energy, productName: productName };
 }
 
-function handleEvolve(name, recordId) {
+/**
+ * 진화 처리. 명상이 아닌 '오늘 습득한 감정 단어로 문장짓기'를 모두 완료해야 진화할 수 있음.
+ * sentences: [{word, sentence}, ...] — 각 문장은 해당 단어를 포함해야 함.
+ * monster: {id, name, image, types:[..]} — 프론트에서 결정한 진화 후 몬스터 정보.
+ */
+function handleEvolve(name, recordId, monster, sentences) {
   var sheet = getSheet('몬스터보관함');
   var idx = findRowIndexByValue(sheet, 1, recordId);
   if (idx === -1) return { ok: false, error: '몬스터 기록을 찾을 수 없습니다.' };
   var headers = SHEET_HEADERS['몬스터보관함'];
   var values = sheet.getRange(idx, 1, 1, headers.length).getValues()[0];
-  var evolvedCol = headers.indexOf('진화여부') + 1;
   var owner = values[headers.indexOf('학생')];
+  var evolvedCol = headers.indexOf('진화여부') + 1;
   if (String(owner) !== String(name)) return { ok: false, error: '내 몬스터가 아니에요.' };
   if (String(values[evolvedCol - 1]) === 'Y') return { ok: false, error: '이미 진화한 몬스터예요.' };
+  if (!monster || !monster.id) return { ok: false, error: '진화할 몬스터 정보가 없어요.' };
+  if (!sentences || !sentences.length) return { ok: false, error: '문장을 모두 작성해주세요.' };
+  for (var i = 0; i < sentences.length; i++) {
+    var s = sentences[i];
+    var text = String(s.sentence || '').trim();
+    if (text.length < 2 || text.indexOf(s.word) === -1) {
+      return { ok: false, error: '"' + s.word + '" 단어가 들어간 문장을 완성해주세요.' };
+    }
+  }
 
+  var idIdx = headers.indexOf('몬스터ID') + 1;
+  var nameIdx = headers.indexOf('몬스터명') + 1;
+  var imgIdx = headers.indexOf('몬스터이미지') + 1;
+  var typeIdx = headers.indexOf('몬스터타입') + 1;
+  sheet.getRange(idx, idIdx).setValue(monster.id);
+  sheet.getRange(idx, nameIdx).setValue(monster.name);
+  sheet.getRange(idx, imgIdx).setValue(monster.image);
+  sheet.getRange(idx, typeIdx).setValue((monster.types || []).join(','));
   sheet.getRange(idx, evolvedCol).setValue('Y');
+
+  sentences.forEach(function (s) {
+    appendRow('진화문장기록', {
+      기록ID: newId('sen'), 학생: name, 날짜: todayStr(),
+      몬스터기록ID: recordId, 감정단어: s.word, 작성한문장: s.sentence
+    });
+  });
+
   var energy = adjustEnergy(name, '몬스터진화', ENERGY_POLICY.EVOLVE, 0);
   return { ok: true, gained: ENERGY_POLICY.EVOLVE, energy: energy };
 }
