@@ -175,6 +175,31 @@ img{max-width:100%; display:block;}
 .strategy-card .s-icon{font-size:26px; flex-shrink:0;}
 .strategy-card:active{border-color: var(--primary); background:#eef1ff; transform: scale(.98);}
 
+/* ---- 체크인 마음 다스리기 미니 활동 ---- */
+.breath-circle{
+  width:140px; height:140px; margin: 20px auto 14px; border-radius:50%;
+  background: radial-gradient(circle, #a29bfe, var(--primary));
+  animation: breathe 8s ease-in-out infinite; box-shadow: var(--shadow);
+}
+@keyframes breathe{0%,100%{transform:scale(.7);} 50%{transform:scale(1.15);}}
+.breath-text{font-size:16px; font-weight:700; color: var(--primary-dark); min-height:24px;}
+.breath-count{font-size:13px; color: var(--ink-soft); margin-top:4px;}
+
+.count-tap-circle{
+  width:150px; height:150px; margin: 18px auto; border-radius:50%; display:block;
+  background: radial-gradient(circle, var(--accent), var(--accent-dark));
+  color:#fff; font-family: var(--font-num); font-size:56px; font-weight:900;
+  box-shadow: var(--shadow); border:none; transition: transform .1s ease;
+}
+.count-tap-circle:active{transform: scale(.92);}
+.count-tap-circle.pop{animation: countPop .25s ease;}
+@keyframes countPop{0%{transform:scale(1.25);} 100%{transform:scale(1);}}
+
+.scribble-canvas{
+  width:100%; max-width:280px; height:220px; margin: 10px auto 0; border-radius: var(--radius-md);
+  background:#fff; border:2px solid var(--card-line); touch-action:none; display:block;
+}
+
 .checkin-timeline{display:flex; gap:8px; overflow-x:auto; padding: 8px 2px; -webkit-overflow-scrolling:touch;}
 .checkin-dot-wrap{flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:4px;}
 .checkin-dot{width:22px; height:22px; border-radius:50%; box-shadow: var(--shadow-sm);}
@@ -608,14 +633,40 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
       <div class="zone-grid" id="checkinZoneGrid"></div>
       <button class="btn ghost" id="checkinCancelBtn1">닫기</button>
     </div>
-    <!-- STEP 2: 조절 전략 선택 -->
-    <div id="checkinStepStrategy" class="hidden">
-      <h3 id="checkinStrategyTitle">이렇게 해볼까?</h3>
-      <p>마음에 드는 방법을 하나 골라봐!</p>
-      <div class="strategy-list" id="checkinStrategyList"></div>
+    <!-- STEP 2: (초록 제외) 마음 다스리기 방법 고르기 -->
+    <div id="checkinStepExercise" class="hidden">
+      <h3>마음을 다스려볼까? 💛</h3>
+      <p>하고 싶은 방법을 하나 눌러봐!</p>
+      <div class="strategy-list" id="checkinExerciseList"></div>
       <button class="btn ghost" id="checkinCancelBtn2">닫기</button>
     </div>
-    <!-- STEP 3: 완료 -->
+    <!-- STEP 3-A: 숨 크게 쉬기 -->
+    <div id="checkinExerciseBreathe" class="hidden" style="text-align:center;">
+      <h3>숨 크게 쉬기 🌬️</h3>
+      <div class="breath-circle" id="checkinBreathCircle"></div>
+      <div class="breath-text" id="checkinBreathText">숨을 크게 들이쉬어요...</div>
+      <div class="breath-count" id="checkinBreathCount">1 / 3번째 숨</div>
+      <button class="btn ghost" id="checkinBreatheBackBtn">그만할래요</button>
+    </div>
+    <!-- STEP 3-B: 열까지 세어보기 -->
+    <div id="checkinExerciseCount" class="hidden" style="text-align:center;">
+      <h3>열까지 세어보기 🔢</h3>
+      <p>숫자를 눌러서 하나씩 세어봐!</p>
+      <button type="button" class="count-tap-circle" id="checkinCountCircle">0</button>
+      <button class="btn ghost" id="checkinCountBackBtn">그만할래요</button>
+    </div>
+    <!-- STEP 3-C: 마음 낙서장 -->
+    <div id="checkinExerciseScribble" class="hidden" style="text-align:center;">
+      <h3>마음 낙서장 🎨</h3>
+      <p>손가락으로 마음대로 그려봐!</p>
+      <canvas id="checkinScribbleCanvas" class="scribble-canvas" width="280" height="220"></canvas>
+      <div class="btn-row" style="justify-content:center; margin-top:10px;">
+        <button class="btn secondary" id="checkinScribbleClearBtn">지우기</button>
+        <button class="btn" id="checkinScribbleDoneBtn">다 했어요</button>
+      </div>
+      <button class="btn ghost" id="checkinScribbleBackBtn">그만할래요</button>
+    </div>
+    <!-- STEP 4: 완료 -->
     <div id="checkinStepDone" class="hidden" style="text-align:center;">
       <div style="font-size:44px;">🙌</div>
       <h3>체크인 완료! 잘했어</h3>
@@ -963,16 +1014,19 @@ function spriteUrl(id){
 
 // 감정 체크인 — Zones of Regulation 방식 4색 구역 + 조절 전략
 const CHECKIN_ZONES = [
-  { key:'green', cssClass:'zone-green', dotColor:'#00b894', label:'🟢 초록', sub:'평온·좋음',
-    strategies:[{icon:'🙂', text:'이대로 좋아요'},{icon:'📚', text:'계속 집중하기'},{icon:'🤝', text:'친구 도와주기'}] },
-  { key:'yellow', cssClass:'zone-yellow', dotColor:'#fdcb6e', label:'🟡 노랑', sub:'들뜸·짜증·긴장',
-    strategies:[{icon:'🧘', text:'천천히 숨쉬기'},{icon:'🚶', text:'잠깐 움직이기'},{icon:'💧', text:'물 한 잔 마시기'}] },
-  { key:'red', cssClass:'zone-red', dotColor:'#ff6b6b', label:'🔴 빨강', sub:'화남·감당 안 됨',
-    strategies:[{icon:'🌬️', text:'숨 크게 쉬기'},{icon:'🔢', text:'열까지 세어보기'},{icon:'🚪', text:'조용한 곳 가기'}] },
-  { key:'blue', cssClass:'zone-blue', dotColor:'#4a69bd', label:'🔵 파랑', sub:'무기력·슬픔·졸림',
-    strategies:[{icon:'🤗', text:'믿는 사람에게 말하기'},{icon:'🎵', text:'좋아하는 노래 듣기'},{icon:'🛌', text:'잠깐 쉬어가기'}] }
+  { key:'green', cssClass:'zone-green', dotColor:'#00b894', label:'🟢 초록', sub:'평온·좋음' },
+  { key:'yellow', cssClass:'zone-yellow', dotColor:'#fdcb6e', label:'🟡 노랑', sub:'들뜸·짜증·긴장' },
+  { key:'red', cssClass:'zone-red', dotColor:'#ff6b6b', label:'🔴 빨강', sub:'화남·감당 안 됨' },
+  { key:'blue', cssClass:'zone-blue', dotColor:'#4a69bd', label:'🔵 파랑', sub:'무기력·슬픔·졸림' }
 ];
 function findZone(key){ return CHECKIN_ZONES.find(z => z.key === key); }
+
+// 초록(평온)을 제외한 모든 구역에서 공통으로 제시하는 마음 다스리기 활동 (모두 웹에서 직접 체험 가능)
+const CHECKIN_EXERCISES = [
+  { key:'breathe', icon:'🌬️', text:'숨 크게 쉬기' },
+  { key:'count', icon:'🔢', text:'열까지 세어보기' },
+  { key:'scribble', icon:'🎨', text:'마음 낙서장' }
+];
 
 // ===================== 2. 로컬 저장(데모 모드) =====================
 const LS_PREFIX = 'emc_';
@@ -1485,9 +1539,13 @@ $all('[data-go]').forEach(el => {
 $('#gearBtn').addEventListener('click', openTeacherPinModal);
 
 // ===================== 7-1. 감정 체크인 (상시, 하루 횟수 제한 없음) =====================
-// 3단계(색상 선택 → 전략 선택 → 완료)를 각각 1탭으로 진행. 학습이 아닌 즉각적인 자기 인식·조절 지원 목적.
+// 색상 선택은 1탭. 초록(평온)은 바로 기록, 그 외 색은 '마음을 다스려볼까?' 질문과 함께
+// 3가지 마음 다스리기 활동(숨 크게 쉬기 / 열까지 세어보기 / 마음 낙서장)을 실제로 체험할 수 있음.
+// 학습이 아닌 즉각적인 자기 인식·조절 지원 목적.
+const CHECKIN_STEPS = ['color', 'exercise', 'breathe', 'count', 'scribble', 'done'];
+let checkinPendingZone = null;
+
 function openCheckin(){
-  showCheckinStep('color');
   const grid = $('#checkinZoneGrid');
   grid.innerHTML = '';
   CHECKIN_ZONES.forEach(zone => {
@@ -1497,28 +1555,43 @@ function openCheckin(){
     btn.addEventListener('click', () => selectZone(zone.key));
     grid.appendChild(btn);
   });
+  showCheckinStep('color');
   $('#overlayCheckin').classList.add('active');
 }
 function showCheckinStep(step){
+  stopCheckinExercises(step);
   $('#checkinStepColor').classList.toggle('hidden', step !== 'color');
-  $('#checkinStepStrategy').classList.toggle('hidden', step !== 'strategy');
+  $('#checkinStepExercise').classList.toggle('hidden', step !== 'exercise');
+  $('#checkinExerciseBreathe').classList.toggle('hidden', step !== 'breathe');
+  $('#checkinExerciseCount').classList.toggle('hidden', step !== 'count');
+  $('#checkinExerciseScribble').classList.toggle('hidden', step !== 'scribble');
   $('#checkinStepDone').classList.toggle('hidden', step !== 'done');
+  if(step === 'breathe') startBreatheExercise();
+  else if(step === 'count') startCountExercise();
+  else if(step === 'scribble') startScribbleExercise();
 }
-let checkinSelectedZone = null;
+function closeCheckin(){
+  stopCheckinExercises(null);
+  $('#overlayCheckin').classList.remove('active');
+}
+
 function selectZone(zoneKey){
-  checkinSelectedZone = zoneKey;
-  const zone = findZone(zoneKey);
-  $('#checkinStrategyTitle').textContent = `${zone.label} · ${zone.sub}`;
-  const list = $('#checkinStrategyList');
+  checkinPendingZone = zoneKey;
+  if(zoneKey === 'green'){
+    // 평온은 따로 방법을 고를 필요 없이 바로 기록
+    submitCheckin(zoneKey, '평온');
+    return;
+  }
+  const list = $('#checkinExerciseList');
   list.innerHTML = '';
-  zone.strategies.forEach(s => {
+  CHECKIN_EXERCISES.forEach(ex => {
     const card = document.createElement('button');
     card.className = 'strategy-card';
-    card.innerHTML = `<span class="s-icon">${s.icon}</span><span>${s.text}</span>`;
-    card.addEventListener('click', () => submitCheckin(zoneKey, s.text));
+    card.innerHTML = `<span class="s-icon">${ex.icon}</span><span>${ex.text}</span>`;
+    card.addEventListener('click', () => showCheckinStep(ex.key));
     list.appendChild(card);
   });
-  showCheckinStep('strategy');
+  showCheckinStep('exercise');
 }
 async function submitCheckin(zoneKey, strategyText){
   const res = await Api.checkin(state.student.name, zoneKey, strategyText);
@@ -1529,9 +1602,108 @@ async function submitCheckin(zoneKey, strategyText){
   renderDashboard();
 }
 $('#checkinBannerBtn').addEventListener('click', openCheckin);
-$('#checkinCancelBtn1').addEventListener('click', () => $('#overlayCheckin').classList.remove('active'));
-$('#checkinCancelBtn2').addEventListener('click', () => $('#overlayCheckin').classList.remove('active'));
-$('#checkinDoneOkBtn').addEventListener('click', () => $('#overlayCheckin').classList.remove('active'));
+$('#checkinCancelBtn1').addEventListener('click', closeCheckin);
+$('#checkinCancelBtn2').addEventListener('click', closeCheckin);
+$('#checkinDoneOkBtn').addEventListener('click', closeCheckin);
+$('#checkinBreatheBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
+$('#checkinCountBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
+$('#checkinScribbleBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
+
+// ---- 활동 1: 숨 크게 쉬기 (호흡 원 애니메이션 + 3번 반복 후 자동 완료) ----
+let checkinBreathePhaseTimer = null;
+function startBreatheExercise(){
+  let cycle = 1, phase = 0;
+  const text = $('#checkinBreathText'), countEl = $('#checkinBreathCount');
+  const phrases = ['숨을 크게 들이쉬어요...', '천천히 내쉬어요...'];
+  text.textContent = phrases[0];
+  countEl.textContent = `${cycle} / 3번째 숨`;
+  checkinBreathePhaseTimer = setInterval(() => {
+    phase = (phase + 1) % 2;
+    text.textContent = phrases[phase];
+    if(phase === 0){
+      cycle++;
+      if(cycle > 3){
+        stopBreatheExercise();
+        submitCheckin(checkinPendingZone, '숨 크게 쉬기');
+        return;
+      }
+      countEl.textContent = `${cycle} / 3번째 숨`;
+    }
+  }, 4000);
+}
+function stopBreatheExercise(){
+  if(checkinBreathePhaseTimer){ clearInterval(checkinBreathePhaseTimer); checkinBreathePhaseTimer = null; }
+}
+
+// ---- 활동 2: 열까지 세어보기 (탭할 때마다 숫자 증가, 10에서 자동 완료) ----
+let checkinCountValue = 0;
+function startCountExercise(){
+  checkinCountValue = 0;
+  const circle = $('#checkinCountCircle');
+  circle.textContent = '0';
+  circle.classList.remove('pop');
+}
+$('#checkinCountCircle').addEventListener('click', () => {
+  if(checkinCountValue >= 10) return;
+  checkinCountValue++;
+  const circle = $('#checkinCountCircle');
+  circle.textContent = String(checkinCountValue);
+  circle.classList.remove('pop'); void circle.offsetWidth; circle.classList.add('pop');
+  if(checkinCountValue >= 10){
+    setTimeout(() => submitCheckin(checkinPendingZone, '열까지 세어보기'), 500);
+  }
+});
+
+// ---- 활동 3: 마음 낙서장 (캔버스에 자유롭게 그리기) ----
+let checkinScribbleDrawing = false, checkinScribbleCtx = null;
+function startScribbleExercise(){
+  const canvas = $('#checkinScribbleCanvas');
+  checkinScribbleCtx = canvas.getContext('2d');
+  clearScribbleCanvas();
+}
+function clearScribbleCanvas(){
+  const canvas = $('#checkinScribbleCanvas');
+  if(!checkinScribbleCtx) checkinScribbleCtx = canvas.getContext('2d');
+  checkinScribbleCtx.fillStyle = '#ffffff';
+  checkinScribbleCtx.fillRect(0, 0, canvas.width, canvas.height);
+}
+function scribblePoint(e){
+  const canvas = $('#checkinScribbleCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+  return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+}
+(function initScribbleCanvas(){
+  const canvas = $('#checkinScribbleCanvas');
+  const colors = ['#6c5ce7', '#00b894', '#fd9644', '#ff6b6b', '#4a69bd'];
+  let colorIdx = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    checkinScribbleDrawing = true;
+    colorIdx = (colorIdx + 1) % colors.length;
+    const p = scribblePoint(e);
+    checkinScribbleCtx.strokeStyle = colors[colorIdx];
+    checkinScribbleCtx.lineWidth = 6;
+    checkinScribbleCtx.lineCap = 'round';
+    checkinScribbleCtx.beginPath();
+    checkinScribbleCtx.moveTo(p.x, p.y);
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if(!checkinScribbleDrawing) return;
+    const p = scribblePoint(e);
+    checkinScribbleCtx.lineTo(p.x, p.y);
+    checkinScribbleCtx.stroke();
+  });
+  const stopDrawing = () => { checkinScribbleDrawing = false; };
+  canvas.addEventListener('pointerup', stopDrawing);
+  canvas.addEventListener('pointercancel', stopDrawing);
+})();
+$('#checkinScribbleClearBtn').addEventListener('click', clearScribbleCanvas);
+$('#checkinScribbleDoneBtn').addEventListener('click', () => submitCheckin(checkinPendingZone, '마음 낙서장'));
+
+function stopCheckinExercises(nextStep){
+  if(nextStep !== 'breathe') stopBreatheExercise();
+}
 
 // ===================== 8. 감정 에너지 획득 (매칭 + 상황표현) =====================
 async function openEarn(){
