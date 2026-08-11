@@ -1,0 +1,485 @@
+/**
+ * 감정 몬스터 주식회사 - Google Apps Script 백엔드
+ * -------------------------------------------------
+ * 이 스크립트는 이 파일이 바인딩된 Google 스프레드시트를 DB로 사용해
+ * emotion_monster_app.html 프론트엔드에 JSON API(doGet/doPost)를 제공합니다.
+ *
+ * 배포 방법은 설정가이드.md 참고.
+ *
+ * 시트 구성 (없으면 자동 생성 + 헤더 세팅):
+ *   학생목록, 감정단어, 학생에너지, 상황카드, 상황표현기록,
+ *   감정일지, 매점상품, 구매기록, 몬스터보관함, 설정
+ */
+
+// ===== 공통 설정 =====
+
+var SHEET_HEADERS = {
+  '학생목록': ['학생이름', 'PIN', '보유에너지', '감정평균점수'],
+  '감정단어': ['번호', '카테고리', '단어', '뜻'],
+  '학생에너지': ['기록ID', '학생', '날짜', '활동', '획득에너지', '사용에너지'],
+  '상황카드': ['상황ID', '상황설명', '감정후보1', '감정후보2', '감정후보3', '감정후보4'],
+  '상황표현기록': ['기록ID', '학생', '날짜', '상황ID', '선택한감정', '작성한표현방법', '획득에너지'],
+  '감정일지': ['기록ID', '학생', '날짜', '5점척도점수', '선택한감정어휘', '학교생활일지', '획득에너지'],
+  '매점상품': ['상품ID', '상품명', '필요에너지', '재고수량'],
+  '구매기록': ['구매ID', '학생', '날짜', '상품명', '차감에너지'],
+  '몬스터보관함': ['기록ID', '학생', '날짜', '몬스터ID', '몬스터명', '몬스터이미지', '몬스터타입', '습득한감정', '진화여부'],
+  '설정': ['key', 'value']
+};
+
+var ENERGY_POLICY = {
+  MATCHING: 200,
+  SITUATION: 300,
+  JOURNAL: 200,
+  EVOLVE: 100
+};
+
+// ===== 엔트리 포인트 =====
+
+function doGet(e) {
+  try {
+    var action = (e.parameter && e.parameter.action) || 'ping';
+    var result;
+    switch (action) {
+      case 'ping':
+        result = { ok: true, message: 'pong' };
+        break;
+      case 'bootstrap':
+        result = handleBootstrap();
+        break;
+      case 'login':
+        result = handleLogin(e.parameter.name, e.parameter.pin);
+        break;
+      case 'state':
+        result = handleState(e.parameter.name);
+        break;
+      case 'vaultMine':
+        result = handleVaultMine(e.parameter.name);
+        break;
+      case 'vaultAll':
+        result = handleVaultAll();
+        break;
+      case 'students':
+        result = handleStudentList();
+        break;
+      default:
+        result = { ok: false, error: '알 수 없는 action: ' + action };
+    }
+    return jsonOut(result);
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  }
+}
+
+function doPost(e) {
+  try {
+    var body = {};
+    if (e.postData && e.postData.contents) {
+      body = JSON.parse(e.postData.contents);
+    }
+    var action = body.action;
+    var result;
+    switch (action) {
+      case 'login':
+        result = handleLogin(body.name, body.pin);
+        break;
+      case 'matching':
+        result = handleMatching(body.name, body.words);
+        break;
+      case 'situation':
+        result = handleSituation(body.name, body.situationId, body.emotions, body.expression, body.matchedWords);
+        break;
+      case 'assignMonster':
+        result = handleAssignMonster(body.name, body.monster, body.emotions);
+        break;
+      case 'journal':
+        result = handleJournal(body.name, body.score, body.emotions, body.note);
+        break;
+      case 'purchase':
+        result = handlePurchase(body.name, body.productId);
+        break;
+      case 'evolve':
+        result = handleEvolve(body.name, body.recordId);
+        break;
+      case 'teacherAuth':
+        result = handleTeacherAuth(body.pin);
+        break;
+      case 'teacherAdjust':
+        result = handleTeacherAdjust(body.teacherPin, body.name, body.delta, body.reason);
+        break;
+      default:
+        result = { ok: false, error: '알 수 없는 action: ' + action };
+    }
+    return jsonOut(result);
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err) });
+  }
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ===== 시트 유틸 =====
+
+function getSS() {
+  return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function getSheet(name) {
+  var ss = getSS();
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    var headers = SHEET_HEADERS[name];
+    if (headers) sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  } else if (sheet.getLastRow() === 0 && SHEET_HEADERS[name]) {
+    var h = SHEET_HEADERS[name];
+    sheet.getRange(1, 1, 1, h.length).setValues([h]);
+  }
+  return sheet;
+}
+
+function sheetToObjects(name) {
+  var sheet = getSheet(name);
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow < 2) return [];
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var values = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  return values.map(function (row) {
+    var obj = {};
+    headers.forEach(function (h, i) { obj[h] = row[i]; });
+    return obj;
+  });
+}
+
+function appendRow(name, rowObj) {
+  var sheet = getSheet(name);
+  var headers = SHEET_HEADERS[name];
+  var row = headers.map(function (h) {
+    return rowObj.hasOwnProperty(h) ? rowObj[h] : '';
+  });
+  sheet.appendRow(row);
+}
+
+function findRowIndexByValue(sheet, colIndex1based, value) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+  var values = sheet.getRange(2, colIndex1based, lastRow - 1, 1).getValues();
+  for (var i = 0; i < values.length; i++) {
+    if (String(values[i][0]) === String(value)) return i + 2; // 1-based sheet row
+  }
+  return -1;
+}
+
+function todayStr() {
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+function newId(prefix) {
+  return prefix + '_' + Utilities.getUuid().slice(0, 8);
+}
+
+function getSetting(key, defaultVal) {
+  var rows = sheetToObjects('설정');
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i].key) === key) return rows[i].value;
+  }
+  return defaultVal;
+}
+
+function ensureDefaultSettings() {
+  var sheet = getSheet('설정');
+  if (sheet.getLastRow() < 2) {
+    appendRow('설정', { key: 'TEACHER_PIN', value: '0000' });
+  }
+}
+
+// ===== 학생 관련 =====
+
+function getStudentRow(name) {
+  var sheet = getSheet('학생목록');
+  var idx = findRowIndexByValue(sheet, 1, name);
+  if (idx === -1) return null;
+  var headers = SHEET_HEADERS['학생목록'];
+  var values = sheet.getRange(idx, 1, 1, headers.length).getValues()[0];
+  var obj = {};
+  headers.forEach(function (h, i) { obj[h] = values[i]; });
+  obj.__row = idx;
+  return obj;
+}
+
+function createStudent(name, pin) {
+  appendRow('학생목록', { 학생이름: name, PIN: pin, 보유에너지: 0, 감정평균점수: 0 });
+  return getStudentRow(name);
+}
+
+/** 학생 에너지 증감 + 원장 기록 (락으로 동시성 보호) */
+function adjustEnergy(name, activity, gained, used) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sheet = getSheet('학생목록');
+    var idx = findRowIndexByValue(sheet, 1, name);
+    if (idx === -1) throw new Error('학생을 찾을 수 없습니다: ' + name);
+    var energyCell = sheet.getRange(idx, 3);
+    var current = Number(energyCell.getValue()) || 0;
+    var delta = (Number(gained) || 0) - (Number(used) || 0);
+    var next = current + delta;
+    if (next < 0) next = 0;
+    energyCell.setValue(next);
+
+    appendRow('학생에너지', {
+      기록ID: newId('erg'),
+      학생: name,
+      날짜: todayStr(),
+      활동: activity,
+      획득에너지: Number(gained) || 0,
+      사용에너지: Number(used) || 0
+    });
+    return next;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function hasActivityToday(name, activity) {
+  var records = sheetToObjects('학생에너지');
+  var today = todayStr();
+  return records.some(function (r) {
+    return String(r.학생) === name && String(r.날짜) === today && String(r.활동) === activity;
+  });
+}
+
+function updateAvgEmotionScore(name) {
+  var records = sheetToObjects('감정일지').filter(function (r) { return String(r.학생) === name; });
+  if (records.length === 0) return 0;
+  var sum = records.reduce(function (acc, r) { return acc + (Number(r['5점척도점수']) || 0); }, 0);
+  var avg = Math.round((sum / records.length) * 10) / 10;
+  var sheet = getSheet('학생목록');
+  var idx = findRowIndexByValue(sheet, 1, name);
+  if (idx !== -1) sheet.getRange(idx, 4).setValue(avg);
+  return avg;
+}
+
+// ===== 핸들러 =====
+
+function handleBootstrap() {
+  ensureDefaultSettings();
+  return {
+    ok: true,
+    emotionWords: sheetToObjects('감정단어'),
+    situationCards: sheetToObjects('상황카드'),
+    shopItems: sheetToObjects('매점상품')
+  };
+}
+
+function handleLogin(name, pin) {
+  name = (name || '').trim();
+  pin = String(pin || '').trim();
+  if (!name || pin.length !== 4) return { ok: false, error: '이름과 4자리 PIN을 입력해주세요.' };
+
+  var student = getStudentRow(name);
+  var isNew = false;
+  if (!student) {
+    student = createStudent(name, pin);
+    isNew = true;
+  } else if (String(student.PIN) !== pin) {
+    return { ok: false, error: 'PIN이 일치하지 않아요. 다시 확인해주세요.' };
+  }
+  return {
+    ok: true,
+    isNew: isNew,
+    student: {
+      name: student.학생이름,
+      energy: student.보유에너지,
+      avgScore: student.감정평균점수
+    }
+  };
+}
+
+function handleState(name) {
+  var student = getStudentRow(name);
+  if (!student) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+  return {
+    ok: true,
+    student: { name: student.학생이름, energy: student.보유에너지, avgScore: student.감정평균점수 },
+    doneToday: {
+      matching: hasActivityToday(name, '카드매칭'),
+      situation: hasActivityToday(name, '상황표현'),
+      journal: hasActivityToday(name, '주식회사일지')
+    }
+  };
+}
+
+function handleMatching(name, words) {
+  if (hasActivityToday(name, '카드매칭')) {
+    return { ok: false, error: '오늘은 이미 카드 매칭을 완료했어요!' };
+  }
+  var energy = adjustEnergy(name, '카드매칭', ENERGY_POLICY.MATCHING, 0);
+  return { ok: true, gained: ENERGY_POLICY.MATCHING, energy: energy };
+}
+
+function handleSituation(name, situationId, emotions, expression, matchedWords) {
+  if (hasActivityToday(name, '상황표현')) {
+    return { ok: false, error: '오늘은 이미 상황 감정표현을 완료했어요!' };
+  }
+  appendRow('상황표현기록', {
+    기록ID: newId('sit'),
+    학생: name,
+    날짜: todayStr(),
+    상황ID: situationId,
+    선택한감정: (emotions || []).join(','),
+    작성한표현방법: expression || '',
+    획득에너지: ENERGY_POLICY.SITUATION
+  });
+  var energy = adjustEnergy(name, '상황표현', ENERGY_POLICY.SITUATION, 0);
+
+  return { ok: true, gained: ENERGY_POLICY.SITUATION, energy: energy };
+}
+
+/** 몬스터 배정 (matching+situation 완료 후 프론트에서 호출) */
+function handleAssignMonster(name, monster, acquiredEmotions) {
+  var recordId = newId('mon');
+  appendRow('몬스터보관함', {
+    기록ID: recordId,
+    학생: name,
+    날짜: todayStr(),
+    몬스터ID: monster.id,
+    몬스터명: monster.name,
+    몬스터이미지: monster.image,
+    몬스터타입: monster.types,
+    습득한감정: (acquiredEmotions || []).join(','),
+    진화여부: 'N'
+  });
+  return { ok: true, recordId: recordId };
+}
+
+function handleJournal(name, score, emotions, note) {
+  if (hasActivityToday(name, '주식회사일지')) {
+    return { ok: false, error: '오늘은 이미 주식회사 일지를 작성했어요!' };
+  }
+  appendRow('감정일지', {
+    기록ID: newId('jrn'),
+    학생: name,
+    날짜: todayStr(),
+    '5점척도점수': score,
+    선택한감정어휘: (emotions || []).join(','),
+    학교생활일지: note || '',
+    획득에너지: ENERGY_POLICY.JOURNAL
+  });
+  var energy = adjustEnergy(name, '주식회사일지', ENERGY_POLICY.JOURNAL, 0);
+  var avg = updateAvgEmotionScore(name);
+  return { ok: true, gained: ENERGY_POLICY.JOURNAL, energy: energy, avgScore: avg };
+}
+
+function handlePurchase(name, productId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var shopSheet = getSheet('매점상품');
+    var idx = findRowIndexByValue(shopSheet, 1, productId);
+    if (idx === -1) return { ok: false, error: '상품을 찾을 수 없습니다.' };
+    var row = shopSheet.getRange(idx, 1, 1, 4).getValues()[0];
+    var productName = row[1], price = Number(row[2]), stock = Number(row[3]);
+    if (stock <= 0) return { ok: false, error: '재고가 없어요.' };
+
+    var student = getStudentRow(name);
+    if (!student) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+    if (Number(student.보유에너지) < price) return { ok: false, error: '에너지가 부족해요.' };
+
+    shopSheet.getRange(idx, 4).setValue(stock - 1);
+  } finally {
+    lock.releaseLock();
+  }
+
+  var energy = adjustEnergy(name, '매점구매', 0, price);
+  appendRow('구매기록', {
+    구매ID: newId('buy'),
+    학생: name,
+    날짜: todayStr(),
+    상품명: productName,
+    차감에너지: price
+  });
+  return { ok: true, energy: energy, productName: productName };
+}
+
+function handleEvolve(name, recordId) {
+  var sheet = getSheet('몬스터보관함');
+  var idx = findRowIndexByValue(sheet, 1, recordId);
+  if (idx === -1) return { ok: false, error: '몬스터 기록을 찾을 수 없습니다.' };
+  var headers = SHEET_HEADERS['몬스터보관함'];
+  var values = sheet.getRange(idx, 1, 1, headers.length).getValues()[0];
+  var evolvedCol = headers.indexOf('진화여부') + 1;
+  var owner = values[headers.indexOf('학생')];
+  if (String(owner) !== String(name)) return { ok: false, error: '내 몬스터가 아니에요.' };
+  if (String(values[evolvedCol - 1]) === 'Y') return { ok: false, error: '이미 진화한 몬스터예요.' };
+
+  sheet.getRange(idx, evolvedCol).setValue('Y');
+  var energy = adjustEnergy(name, '몬스터진화', ENERGY_POLICY.EVOLVE, 0);
+  return { ok: true, gained: ENERGY_POLICY.EVOLVE, energy: energy };
+}
+
+function handleVaultMine(name) {
+  var all = sheetToObjects('몬스터보관함');
+  return { ok: true, vault: all.filter(function (r) { return String(r.학생) === name; }) };
+}
+
+function handleVaultAll() {
+  return { ok: true, vault: sheetToObjects('몬스터보관함') };
+}
+
+function handleStudentList() {
+  var students = sheetToObjects('학생목록').map(function (s) {
+    return { name: s.학생이름, energy: s.보유에너지, avgScore: s.감정평균점수 };
+  });
+  return { ok: true, students: students };
+}
+
+function handleTeacherAuth(pin) {
+  ensureDefaultSettings();
+  var teacherPin = getSetting('TEACHER_PIN', '0000');
+  if (String(pin) === String(teacherPin)) return { ok: true };
+  return { ok: false, error: '교사 PIN이 일치하지 않아요.' };
+}
+
+function handleTeacherAdjust(teacherPin, name, delta, reason) {
+  var auth = handleTeacherAuth(teacherPin);
+  if (!auth.ok) return auth;
+
+  var d = Number(delta) || 0;
+  var activity = '교사수동조정' + (reason ? (':' + reason) : '');
+  var energy;
+  if (d >= 0) {
+    energy = adjustEnergy(name, activity, d, 0);
+  } else {
+    energy = adjustEnergy(name, activity, 0, -d);
+  }
+  return { ok: true, energy: energy };
+}
+
+/**
+ * 스프레드시트를 처음 만들 때 한 번 실행하면 시트 뼈대와 감정단어 100개,
+ * 상황카드 샘플, 매점상품 샘플, 기본 교사 PIN을 채워줍니다.
+ * (Apps Script 편집기에서 이 함수를 선택해 '실행' 하세요)
+ */
+function setupInitialData() {
+  Object.keys(SHEET_HEADERS).forEach(function (name) { getSheet(name); });
+  ensureDefaultSettings();
+
+  if (getSheet('감정단어').getLastRow() < 2) {
+    var words = [
+      ['화/분노/짜증', ['화남,마음에 안 드는 일이 있어서 기분이 나빠지고 속이 부글부글 끓는 느낌이에요.']]
+    ];
+    // 감정단어 100개는 emotion_words_100.csv를 구글시트로 가져오기(파일>가져오기)로
+    // '감정단어' 탭에 붙여넣는 방법을 권장합니다. (설정가이드.md 참고)
+  }
+  if (getSheet('매점상품').getLastRow() < 2) {
+    appendRow('매점상품', { 상품ID: 1, 상품명: '스티커 팩', 필요에너지: 300, 재고수량: 20 });
+    appendRow('매점상품', { 상품ID: 2, 상품명: '칭찬 도장', 필요에너지: 200, 재고수량: 30 });
+    appendRow('매점상품', { 상품ID: 3, 상품명: '미니 간식 쿠폰', 필요에너지: 500, 재고수량: 10 });
+    appendRow('매점상품', { 상품ID: 4, 상품명: '쉬는시간 5분 추가권', 필요에너지: 800, 재고수량: 5 });
+    appendRow('매점상품', { 상품ID: 5, 상품명: '좋아하는 자리 앉기권', 필요에너지: 1000, 재고수량: 3 });
+  }
+}

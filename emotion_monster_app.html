@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>감정 몬스터 주식회사</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   감정 몬스터 주식회사 — 스타일시트
+   ========================================================= */
+:root{
+  --bg: #eef1ff;
+  --bg-deep: #4834d4;
+  --primary: #6c5ce7;
+  --primary-dark: #4834d4;
+  --secondary: #00b894;
+  --accent: #fdcb6e;
+  --accent-dark: #e17055;
+  --danger: #ff6b6b;
+  --ink: #2d2b55;
+  --ink-soft: #6b6890;
+  --card: #ffffff;
+  --card-line: #e3e2f8;
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 8px 24px rgba(72,52,212,0.14);
+  --shadow-sm: 0 4px 10px rgba(72,52,212,0.10);
+  --font-title: 'Black Han Sans', sans-serif;
+  --font-body: 'Gowun Dodum', sans-serif;
+  --font-num: 'Orbitron', sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family: var(--font-body);
+  background: radial-gradient(1200px 800px at 10% -10%, #d6d2ff 0%, var(--bg) 45%);
+  color: var(--ink);
+  min-height: 100vh;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,h2,h3,.title-font{font-family: var(--font-title); letter-spacing: .5px;}
+.num-font{font-family: var(--font-num);}
+button{font-family: var(--font-body); cursor:pointer; border:none;}
+input,textarea{font-family: var(--font-body);}
+img{max-width:100%; display:block;}
+
+#app{max-width: 720px; margin: 0 auto; min-height:100vh; position:relative; padding-bottom: 24px;}
+
+.screen{display:none; padding: 18px 18px 32px;}
+.screen.active{display:block; animation: fadeIn .25s ease;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+/* ---------- 공용 버튼/카드 ---------- */
+.btn{
+  padding: 14px 22px; border-radius: 999px; font-size: 17px; font-weight: 700;
+  background: var(--primary); color: #fff; box-shadow: var(--shadow-sm);
+  transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+  touch-action: manipulation;
+}
+.btn:active{transform: scale(.96);}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+.btn.secondary{background:#fff; color:var(--primary); border:2px solid var(--primary);}
+.btn.success{background: var(--secondary);}
+.btn.warn{background: var(--accent-dark); color:#fff;}
+.btn.ghost{background:transparent; color:var(--ink-soft); box-shadow:none; text-decoration:underline;}
+.btn.block{display:block; width:100%; text-align:center;}
+.btn-row{display:flex; gap:10px; flex-wrap:wrap;}
+
+.card{
+  background: var(--card); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  padding: 18px; border: 1px solid var(--card-line);
+}
+
+.badge{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px;
+  background: #eef1ff; color: var(--primary-dark); font-size: 13px; font-weight:700;
+}
+.badge.on{background:#e3fbf0; color:#00895f;}
+.badge.off{background:#fff0ef; color:#c0392b;}
+
+.toast-wrap{position:fixed; left:0; right:0; bottom: 18px; display:flex; flex-direction:column; align-items:center; gap:8px; z-index: 9999; pointer-events:none;}
+.toast{
+  background: var(--ink); color:#fff; padding: 12px 20px; border-radius: 999px; font-size:15px;
+  box-shadow: var(--shadow); animation: toastIn .25s ease, toastOut .3s ease 2.2s forwards;
+  max-width: 86%; text-align:center;
+}
+@keyframes toastIn{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);}}
+@keyframes toastOut{to{opacity:0; transform:translateY(-6px);}}
+
+/* ---------- 헤더/사원증 ---------- */
+.topbar{display:flex; align-items:center; justify-content:space-between; padding: 16px 18px 4px;}
+.brand{display:flex; align-items:center; gap:10px;}
+.brand-logo{font-size: 26px;}
+.brand h1{font-size: 20px; margin:0; color: var(--primary-dark);}
+.icon-btn{
+  width:44px; height:44px; border-radius:50%; background:#fff; box-shadow: var(--shadow-sm);
+  display:flex; align-items:center; justify-content:center; font-size:20px; color: var(--primary-dark);
+}
+
+.id-card{
+  margin: 6px 18px 4px; padding: 18px; border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--bg-deep) 100%);
+  color:#fff; box-shadow: var(--shadow); display:flex; align-items:center; gap:16px;
+  position:relative; overflow:hidden;
+}
+.id-card::after{
+  content:''; position:absolute; right:-40px; top:-40px; width:140px; height:140px; border-radius:50%;
+  background: rgba(255,255,255,0.08);
+}
+.id-avatar{
+  width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,.18);
+  display:flex; align-items:center; justify-content:center; font-size:34px; overflow:hidden; flex-shrink:0;
+  border: 3px solid rgba(255,255,255,.6);
+}
+.id-avatar img{width:100%; height:100%; object-fit:contain;}
+.id-info{flex:1; min-width:0;}
+.id-info .name{font-family: var(--font-title); font-size: 18px; margin-bottom:6px;}
+.battery{
+  display:flex; align-items:center; gap:8px;
+}
+.battery-shell{
+  flex:1; height:18px; border:2px solid rgba(255,255,255,.8); border-radius:6px; position:relative; overflow:hidden;
+  background: rgba(255,255,255,.15);
+}
+.battery-shell::after{
+  content:''; position:absolute; right:-6px; top:4px; width:4px; height:10px; background: rgba(255,255,255,.8); border-radius:2px;
+}
+.battery-fill{height:100%; background: linear-gradient(90deg, var(--accent), #fff59d); transition: width .5s ease;}
+.battery-num{font-family: var(--font-num); font-weight:700; font-size:15px; white-space:nowrap;}
+.id-sub{font-size:12px; opacity:.85; margin-top:6px;}
+
+/* ---------- 로그인 ---------- */
+.login-wrap{display:flex; flex-direction:column; align-items:center; padding-top: 8px;}
+.mike-box{width:150px; height:150px; border-radius:50%; overflow:hidden; background:#dfe6ff; display:flex; align-items:center; justify-content:center; font-size:64px; box-shadow: var(--shadow); margin-bottom: 14px; border: 4px solid #fff;}
+.mike-box img{width:100%; height:100%; object-fit:cover;}
+.login-title{text-align:center; font-size: 26px; color: var(--primary-dark); margin: 4px 0 2px;}
+.login-sub{text-align:center; color: var(--ink-soft); margin-bottom: 18px; font-size:15px;}
+.name-input{
+  width:100%; max-width: 320px; padding: 14px 16px; font-size:18px; border-radius: 14px;
+  border: 2px solid var(--card-line); text-align:center; margin-bottom: 14px; background:#fff;
+}
+.name-input:focus{outline:none; border-color: var(--primary);}
+.pin-dots{display:flex; gap:14px; justify-content:center; margin-bottom: 18px;}
+.pin-dot{width:18px; height:18px; border-radius:50%; border:2px solid var(--primary); background:#fff; transition: background .15s;}
+.pin-dot.filled{background: var(--primary);}
+.keypad{display:grid; grid-template-columns: repeat(3, 74px); gap: 12px; justify-content:center;}
+.keypad button{
+  width:74px; height:58px; border-radius: 16px; background:#fff; box-shadow: var(--shadow-sm);
+  font-size:22px; font-weight:700; color: var(--ink);
+}
+.keypad button:active{background: var(--primary); color:#fff; transform: scale(.95);}
+.keypad button.wide{grid-column: span 1;}
+.login-status{margin-top:16px; text-align:center;}
+
+/* ---------- 대시보드 그리드 ---------- */
+.tile-grid{display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;}
+.tile{
+  aspect-ratio: 1 / 0.92; border-radius: var(--radius-lg); box-shadow: var(--shadow);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  color:#fff; text-align:center; padding: 10px; position:relative; overflow:hidden;
+}
+.tile:active{transform: scale(.97);}
+.tile .emoji{font-size: 40px;}
+.tile .label{font-family: var(--font-title); font-size: 16px; line-height:1.3;}
+.tile .desc{font-size: 11px; opacity:.9;}
+.tile.t1{background: linear-gradient(150deg,#6c5ce7,#a29bfe);}
+.tile.t2{background: linear-gradient(150deg,#00b894,#55efc4);}
+.tile.t3{background: linear-gradient(150deg,#fd9644,#fdcb6e);}
+.tile.t4{background: linear-gradient(150deg,#e17055,#fab1a0);}
+.tile .done-badge{
+  position:absolute; top:8px; right:8px; background: rgba(255,255,255,.9); color:#00895f;
+  font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px;
+}
+
+.section-head{display:flex; align-items:center; justify-content:space-between; margin: 18px 0 10px;}
+.section-head h2{margin:0; font-size:19px; color: var(--primary-dark);}
+.back-btn{font-size:14px; color: var(--primary-dark); font-weight:700; background:none; display:flex; align-items:center; gap:4px;}
+
+.step-indicator{display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom: 14px;}
+.step-pill{padding:6px 14px; border-radius:999px; font-size:13px; font-weight:700; background:#eef1ff; color:var(--ink-soft);}
+.step-pill.active{background: var(--primary); color:#fff;}
+
+/* ---------- 매칭 게임 ---------- */
+.match-game{position:relative; display:flex; justify-content:space-between; gap: 6px; min-height: 320px; touch-action:none;}
+.match-svg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}
+.match-col{display:flex; flex-direction:column; gap: 14px; width: 46%; z-index:1;}
+.match-item, .match-target{
+  padding: 14px 12px; border-radius: 14px; background:#fff; box-shadow: var(--shadow-sm);
+  font-size:15px; text-align:center; border:2px solid var(--card-line); user-select:none;
+  transition: border-color .15s, background .15s;
+}
+.match-item{font-weight:700; font-family: var(--font-title); font-size:17px; cursor:grab; touch-action:none;}
+.match-item.matched{border-color: var(--secondary); background:#eafff5; color:#00895f; cursor:default; opacity:.9;}
+.match-item.dragging{border-color: var(--primary); box-shadow: 0 0 0 4px rgba(108,92,231,.2);}
+.match-target{font-size:13px; line-height:1.4; touch-action:none;}
+.match-target.matched{border-color: var(--secondary); background:#eafff5;}
+.match-target.wrong{animation: shake .3s ease;}
+@keyframes shake{0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);}}
+
+.situation-card{background: linear-gradient(150deg,#fff,#f3f1ff); border-radius: var(--radius-lg); padding: 20px; text-align:center; box-shadow: var(--shadow); margin-bottom: 16px;}
+.situation-card .icon{font-size:38px; margin-bottom:8px;}
+.situation-card .desc{font-size:17px; font-weight:700; color: var(--ink);}
+.chip-grid{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-bottom: 16px;}
+.chip{
+  padding: 10px 16px; border-radius:999px; border:2px solid var(--card-line); background:#fff;
+  font-size:14px; font-weight:700; color: var(--ink-soft);
+}
+.chip.selected{background: var(--primary); color:#fff; border-color: var(--primary);}
+textarea.expr-input{
+  width:100%; min-height: 90px; border-radius: 14px; border:2px solid var(--card-line); padding:12px 14px;
+  font-size:15px; resize:vertical; background:#fff;
+}
+textarea.expr-input:focus{outline:none; border-color: var(--primary);}
+
+.complete-wrap{text-align:center; padding-top: 8px;}
+.monster-reveal{
+  width: 170px; height:170px; margin: 14px auto; border-radius:50%; background:#fff;
+  box-shadow: var(--shadow); display:flex; align-items:center; justify-content:center; padding:14px;
+  animation: popIn .4s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn{from{transform:scale(.4); opacity:0;} to{transform:scale(1); opacity:1;}}
+.monster-name{font-family: var(--font-title); font-size:20px; color:var(--primary-dark); margin-top:8px;}
+.monster-types{display:flex; gap:6px; justify-content:center; margin-top:6px;}
+.type-tag{font-size:11px; padding:3px 10px; border-radius:999px; background:#eef1ff; color:var(--primary-dark); font-weight:700;}
+
+/* ---------- 일지 ---------- */
+.mood-row{display:flex; justify-content:space-between; gap:8px; margin: 14px 0 18px;}
+.mood-btn{
+  flex:1; padding:14px 4px; border-radius:16px; background:#fff; border:2px solid var(--card-line);
+  font-size:28px; text-align:center;
+}
+.mood-btn.selected{border-color: var(--primary); background:#eef1ff; transform: scale(1.05);}
+.category-block{margin-bottom:10px; border-radius:14px; background:#fff; border:1px solid var(--card-line); overflow:hidden;}
+.category-head{padding:12px 14px; display:flex; justify-content:space-between; align-items:center; font-weight:700; color: var(--primary-dark);}
+.category-body{padding: 0 14px 14px; display:none; flex-wrap:wrap; gap:8px;}
+.category-body.open{display:flex;}
+textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2px solid var(--card-line); padding:12px 14px; font-size:15px; margin-top:14px;}
+
+/* ---------- 매점 ---------- */
+.shop-grid{display:grid; grid-template-columns: 1fr 1fr; gap:12px;}
+.shop-item{background:#fff; border-radius:18px; padding:14px; box-shadow: var(--shadow-sm); text-align:center;}
+.shop-item .emoji{font-size:36px;}
+.shop-item .name{font-weight:700; margin:6px 0 2px; font-size:15px;}
+.shop-item .price{color: var(--accent-dark); font-weight:800; font-family: var(--font-num);}
+.shop-item .stock{font-size:12px; color: var(--ink-soft); margin-bottom:8px;}
+
+/* ---------- 보관함 / 도감 ---------- */
+.vault-grid{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom: 16px;}
+.vault-card{background:#fff; border-radius:16px; padding:10px 6px; text-align:center; box-shadow: var(--shadow-sm); position:relative;}
+.vault-card img{width:100%; aspect-ratio:1; object-fit:contain;}
+.vault-card .vname{font-size:12px; font-weight:700; margin-top:4px;}
+.vault-card .vdate{font-size:10px; color: var(--ink-soft);}
+.vault-card .evo-tag{position:absolute; top:4px; left:4px; font-size:10px; background: var(--accent); color:#7a4b00; padding:2px 6px; border-radius:999px; font-weight:800;}
+.empty-hint{text-align:center; color: var(--ink-soft); padding: 30px 10px; font-size:14px;}
+
+.dex-grid{display:grid; grid-template-columns: repeat(5, 1fr); gap:8px; margin-top:10px;}
+.dex-slot{background:#fff; border-radius:12px; padding:6px; text-align:center; box-shadow: var(--shadow-sm);}
+.dex-slot img{width:100%; aspect-ratio:1; object-fit:contain;}
+.dex-slot.uncaught img{filter: brightness(0); opacity:.55;}
+.dex-slot .dname{font-size:9px; margin-top:2px; color: var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.type-filter-row{display:flex; gap:6px; overflow-x:auto; padding: 4px 2px 10px; -webkit-overflow-scrolling:touch;}
+.type-filter-row .chip{flex-shrink:0; padding: 8px 14px; font-size:12px;}
+
+/* ---------- 모달 ---------- */
+.overlay{
+  position:fixed; inset:0; background: rgba(45,43,85,.55); display:none; align-items:center; justify-content:center;
+  z-index: 1000; padding: 20px;
+}
+.overlay.active{display:flex; animation: fadeIn .2s ease;}
+.modal{
+  background:#fff; border-radius: var(--radius-lg); padding: 24px 22px; max-width: 420px; width:100%;
+  max-height: 86vh; overflow-y:auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); text-align:center;
+}
+.modal h3{margin: 4px 0 10px; font-size:20px; color: var(--primary-dark);}
+.modal p{color: var(--ink-soft); font-size:15px; line-height:1.5;}
+.modal .modal-emotions{text-align:left; margin: 12px 0;}
+.modal .modal-emotions .em-row{padding:10px 0; border-bottom:1px solid var(--card-line);}
+.modal .modal-emotions .em-row:last-child{border-bottom:none;}
+.modal .modal-emotions .em-word{font-weight:800; color: var(--primary-dark);}
+.modal .modal-emotions .em-mean{font-size:13px; color: var(--ink-soft); margin-top:2px;}
+
+.breath-circle{
+  width:140px; height:140px; margin: 20px auto; border-radius:50%;
+  background: radial-gradient(circle, #a29bfe, var(--primary));
+  animation: breathe 6s ease-in-out infinite; display:flex; align-items:center; justify-content:center;
+  color:#fff; font-family: var(--font-num); font-size:30px; box-shadow: var(--shadow);
+}
+@keyframes breathe{0%,100%{transform:scale(.75);} 50%{transform:scale(1.15);}}
+.breath-text{font-size:16px; font-weight:700; color: var(--primary-dark); min-height:24px;}
+
+.sparkle-wrap{position:relative; width:170px; height:170px; margin:16px auto;}
+.sparkle-wrap img{width:100%; height:100%; object-fit:contain; animation: sparkleGlow 1.2s ease infinite alternate;}
+@keyframes sparkleGlow{from{filter: drop-shadow(0 0 4px #fff176) saturate(1);} to{filter: drop-shadow(0 0 24px #fff176) saturate(1.6) brightness(1.15);}}
+
+/* ---------- 관리자 ---------- */
+.admin-form label{display:block; text-align:left; font-weight:700; font-size:14px; margin: 14px 0 6px; color: var(--ink);}
+.admin-form select, .admin-form input[type="number"], .admin-form input[type="text"], .admin-form input[type="url"]{
+  width:100%; padding:12px 14px; border-radius:12px; border:2px solid var(--card-line); font-size:15px; background:#fff;
+}
+.admin-form select:focus, .admin-form input:focus{outline:none; border-color: var(--primary);}
+.energy-stepper{display:flex; align-items:center; gap:10px; margin-top:6px;}
+.energy-stepper input{text-align:center; flex:1;}
+.step-btn{width:46px; height:46px; border-radius:50%; background: var(--primary); color:#fff; font-size:20px; font-weight:800;}
+.admin-divider{height:1px; background: var(--card-line); margin: 22px 0;}
+.conn-status{font-size:13px; margin-top:10px;}
+
+.footer-note{text-align:center; font-size:11px; color: var(--ink-soft); margin-top: 26px; opacity:.7;}
+.spinner{width:22px; height:22px; border:3px solid #d6d2ff; border-top-color: var(--primary); border-radius:50%; animation: spin .7s linear infinite; margin: 20px auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ================= 로그인 화면 ================= -->
+  <section id="screen-login" class="screen active">
+    <div class="login-wrap">
+      <div class="mike-box" id="mikeBoxLogin"><span>👁️</span></div>
+      <h1 class="login-title">감정 몬스터 주식회사</h1>
+      <p class="login-sub">사원 등록증을 확인할게요! 이름과 번호(PIN) 4자리를 입력해주세요.</p>
+      <input type="text" id="nameInput" class="name-input" placeholder="이름을 입력하세요" autocomplete="off">
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      </div>
+      <div class="keypad" id="keypad"></div>
+      <div class="login-status">
+        <div class="btn-row" style="justify-content:center; margin-top:14px;">
+          <button class="btn block" id="loginSubmitBtn" style="max-width:260px;">출근하기</button>
+        </div>
+        <div id="loginMsg" style="margin-top:10px; color:var(--danger); font-size:14px; min-height:18px;"></div>
+        <div id="connBadge" style="margin-top:14px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 대시보드 ================= -->
+  <section id="screen-dashboard" class="screen">
+    <div class="topbar">
+      <div class="brand"><span class="brand-logo">🏢</span><h1>감정 몬스터 주식회사</h1></div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" id="gearBtn" title="관리자 모드">⚙️</button>
+        <button class="icon-btn" id="logoutBtn" title="퇴근하기">🚪</button>
+      </div>
+    </div>
+    <div class="id-card">
+      <div class="id-avatar" id="idAvatar">🥚</div>
+      <div class="id-info">
+        <div class="name" id="idName">OOO 사원</div>
+        <div class="battery">
+          <div class="battery-shell"><div class="battery-fill" id="batteryFill" style="width:10%"></div></div>
+          <div class="battery-num num-font" id="batteryNum">0</div>
+        </div>
+        <div class="id-sub" id="idSub">감정평균점수 -</div>
+      </div>
+    </div>
+    <div class="tile-grid">
+      <button class="tile t1" data-go="earn"><span class="emoji">⚡</span><span class="label">감정 에너지<br>획득</span><span class="desc">단어 매칭 + 상황표현</span><span class="done-badge hidden" id="doneEarn">완료</span></button>
+      <button class="tile t2" data-go="journal"><span class="emoji">📔</span><span class="label">주식회사<br>일지</span><span class="desc">오늘 기분 기록하기</span><span class="done-badge hidden" id="doneJournal">완료</span></button>
+      <button class="tile t3" data-go="shop"><span class="emoji">🛍️</span><span class="label">감정 에너지<br>매점</span><span class="desc">에너지로 상품 교환</span></button>
+      <button class="tile t4" data-go="vault"><span class="emoji">🗂️</span><span class="label">감정 에너지<br>보관함</span><span class="desc">모은 몬스터 카드</span></button>
+    </div>
+    <div class="footer-note" id="footerConn">미리보기 데모 모드</div>
+  </section>
+
+  <!-- ================= 감정 에너지 획득 ================= -->
+  <section id="screen-earn" class="screen">
+    <div class="section-head">
+      <button class="back-btn" data-go="dashboard">← 사무실로</button>
+      <h2>감정 에너지 획득</h2>
+      <span style="width:60px"></span>
+    </div>
+
+    <div id="earnBlocked" class="card hidden" style="text-align:center;">
+      <div style="font-size:40px;">✅</div>
+      <p style="font-weight:700; color:var(--ink);">오늘의 감정 에너지는 이미 다 모았어요!<br>내일 또 만나요.</p>
+      <button class="btn" data-go="vault">보관함 보러가기</button>
+    </div>
+
+    <div id="earnFlow">
+      <div class="step-indicator">
+        <span class="step-pill" id="stepPill1">STEP 1/2 · 카드 매칭</span>
+        <span class="step-pill" id="stepPill2">STEP 2/2 · 상황 감정표현</span>
+      </div>
+
+      <!-- STEP1: 매칭 -->
+      <div id="matchStep">
+        <p style="text-align:center; color:var(--ink-soft); font-size:14px;">왼쪽 단어를 눌러서 오른쪽 알맞은 뜻까지 선을 이어보세요!</p>
+        <div class="match-game" id="matchGame">
+          <svg class="match-svg" id="matchSvg"></svg>
+          <div class="match-col" id="matchLeft"></div>
+          <div class="match-col" id="matchRight"></div>
+        </div>
+      </div>
+
+      <!-- STEP2: 상황표현 -->
+      <div id="situationStep" class="hidden">
+        <div class="situation-card">
+          <div class="icon">🎭</div>
+          <div class="desc" id="situationDesc">상황 설명</div>
+        </div>
+        <p style="text-align:center; font-weight:700; color:var(--ink); margin-bottom:8px;">어떤 감정이 들었나요? (여러 개 선택 가능)</p>
+        <div class="chip-grid" id="situationChips"></div>
+        <p style="text-align:center; font-weight:700; color:var(--ink); margin-bottom:8px;">어떻게 표현하면 좋을까요?</p>
+        <textarea class="expr-input" id="expressionInput" placeholder="예) 친구에게 속상한 마음을 차분하게 말로 표현해요."></textarea>
+        <button class="btn block success" id="submitSituationBtn" style="margin-top:16px;" disabled>제출하고 에너지 받기 (+300)</button>
+      </div>
+
+      <!-- 완료 화면 -->
+      <div id="earnComplete" class="hidden complete-wrap">
+        <div class="mike-box" id="mikeBoxComplete" style="margin: 0 auto 10px;"><span>👁️</span></div>
+        <p id="completeMsg" style="font-weight:700; font-size:16px;"></p>
+        <div class="spinner" id="drawSpinner"></div>
+        <div id="monsterResult" class="hidden">
+          <div class="monster-reveal"><img id="monsterImg" src="" alt="몬스터"></div>
+          <div class="monster-name" id="monsterName"></div>
+          <div class="monster-types" id="monsterTypes"></div>
+          <button class="btn block" id="earnDoneBtn" style="margin-top:20px; max-width:260px; margin-left:auto; margin-right:auto;">확인</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 주식회사 일지 ================= -->
+  <section id="screen-journal" class="screen">
+    <div class="section-head">
+      <button class="back-btn" data-go="dashboard">← 사무실로</button>
+      <h2>주식회사 일지</h2>
+      <span style="width:60px"></span>
+    </div>
+
+    <div id="journalBlocked" class="card hidden">
+      <p style="font-weight:700; text-align:center;">오늘의 일지는 이미 작성했어요! 📔</p>
+      <div id="journalSummary"></div>
+    </div>
+
+    <div id="journalForm">
+      <p style="font-weight:700; text-align:center; margin-bottom:6px;">오늘 기분은 어땠나요?</p>
+      <div class="mood-row" id="moodRow"></div>
+      <p style="font-weight:700; margin-bottom:6px;">오늘 느낀 감정 단어를 골라보세요</p>
+      <div id="categoryList"></div>
+      <p style="font-weight:700; margin: 14px 0 6px;">오늘 학교생활은 어땠는지 적어볼까요?</p>
+      <textarea class="journal-note" id="journalNote" placeholder="오늘 있었던 일을 자유롭게 적어보세요."></textarea>
+      <button class="btn block success" id="submitJournalBtn" style="margin-top:16px;" disabled>일지 제출하기 (+200)</button>
+    </div>
+  </section>
+
+  <!-- ================= 매점 ================= -->
+  <section id="screen-shop" class="screen">
+    <div class="section-head">
+      <button class="back-btn" data-go="dashboard">← 사무실로</button>
+      <h2>감정 에너지 매점</h2>
+      <span style="width:60px"></span>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+  </section>
+
+  <!-- ================= 보관함 ================= -->
+  <section id="screen-vault" class="screen">
+    <div class="section-head">
+      <button class="back-btn" data-go="dashboard">← 사무실로</button>
+      <h2>감정 에너지 보관함</h2>
+      <span style="width:60px"></span>
+    </div>
+    <div class="vault-grid" id="vaultGrid"></div>
+    <div id="vaultEmpty" class="empty-hint hidden">아직 모은 감정 몬스터가 없어요.<br>감정 에너지를 모아보세요!</div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn secondary block" id="myDexBtn" style="flex:1;">📖 내가 모은 도감</button>
+      <button class="btn secondary block" id="friendDexBtn" style="flex:1;">👥 친구들이 모은 도감</button>
+    </div>
+  </section>
+
+  <!-- ================= 도감 ================= -->
+  <section id="screen-dex" class="screen">
+    <div class="section-head">
+      <button class="back-btn" data-go="vault">← 보관함으로</button>
+      <h2 id="dexTitle">도감</h2>
+      <span style="width:60px"></span>
+    </div>
+    <p style="font-size:12px; color:var(--ink-soft); text-align:center; margin-top:-4px;">현재 도전할 수 있는 감정 몬스터는 1세대 도감 중 35종이에요!</p>
+    <div class="type-filter-row" id="typeFilterRow"></div>
+    <div class="dex-grid" id="dexGrid"></div>
+  </section>
+
+  <!-- ================= 교사 관리자 ================= -->
+  <section id="screen-admin" class="screen">
+    <div class="section-head">
+      <button class="back-btn" data-go="dashboard">← 사무실로</button>
+      <h2>교사 관리자 모드</h2>
+      <span style="width:60px"></span>
+    </div>
+    <div class="card admin-form">
+      <h3 style="margin-top:0;">학생 에너지 수동 관리</h3>
+      <label>학생 선택</label>
+      <select id="adminStudentSelect"></select>
+      <label>에너지 증감</label>
+      <div class="energy-stepper">
+        <button class="step-btn" id="stepMinus">−</button>
+        <input type="number" id="adminDelta" value="0">
+        <button class="step-btn" id="stepPlus">+</button>
+      </div>
+      <label>사유 (선택)</label>
+      <input type="text" id="adminReason" placeholder="예) 친구를 도와줘서">
+      <button class="btn block" id="adminApplyBtn" style="margin-top:18px;">적용하기</button>
+      <div id="adminMsg" style="text-align:center; margin-top:10px; font-size:14px;"></div>
+
+      <div class="admin-divider"></div>
+      <h3>구글 스프레드시트 연동 설정</h3>
+      <p style="font-size:13px; color:var(--ink-soft); margin-top:-6px;">학급 전체 배포는 HTML 파일 상단 CONFIG.SCRIPT_URL을 직접 수정하는 것을 권장해요. 아래 입력은 이 기기(브라우저)에만 임시로 적용됩니다.</p>
+      <label>Apps Script 웹앱 URL</label>
+      <input type="url" id="adminScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <button class="btn secondary block" id="adminSaveUrlBtn" style="margin-top:12px;">이 기기에 저장</button>
+      <div class="conn-status" id="adminConnStatus"></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ================= 모달들 ================= -->
+<div class="overlay" id="overlayOnboarding">
+  <div class="modal">
+    <div class="mike-box" style="margin:0 auto 12px;" id="mikeBoxOnboarding"><span>👁️</span></div>
+    <h3>반가워요, 신입사원!</h3>
+    <p>여기는 <b>감정 몬스터 주식회사</b>예요. 매일 감정 단어를 배우고, 상황에 맞게 감정을 표현하면 <b>감정 에너지</b>를 모을 수 있어요.
+    모은 에너지로는 감정 몬스터를 만나고, 매점에서 멋진 상품과 바꿀 수도 있답니다. 오늘부터 우리 함께 감정을 씩씩하게 키워봐요!</p>
+    <button class="btn block" id="onboardingOkBtn" style="margin-top:14px;">시작하기</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlayTeacherPin">
+  <div class="modal">
+    <h3>교사 인증</h3>
+    <p>관리자 모드로 들어가려면 교사 PIN 4자리를 입력해주세요.</p>
+    <div class="pin-dots" id="teacherPinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="keypad" id="teacherKeypad" style="margin: 14px auto 0;"></div>
+    <div id="teacherPinMsg" style="color:var(--danger); font-size:13px; min-height:18px; margin-top:8px;"></div>
+    <button class="btn ghost" id="teacherPinCancel" style="margin-top:6px;">취소</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlayVaultDetail">
+  <div class="modal">
+    <img id="detailMonsterImg" src="" style="width:110px; height:110px; object-fit:contain; margin:0 auto 8px;">
+    <h3 id="detailMonsterName"></h3>
+    <p id="detailMonsterDate" style="margin-top:-8px; font-size:13px;"></p>
+    <div class="modal-emotions" id="detailEmotions"></div>
+    <div class="btn-row" style="justify-content:center; margin-top:10px;">
+      <button class="btn secondary" id="detailShareBtn">공유하기 📤</button>
+      <button class="btn warn hidden" id="detailEvolveBtn">진화시키기 ✨</button>
+    </div>
+    <button class="btn ghost" id="detailCloseBtn" style="margin-top:10px;">닫기</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlayEvolveConfirm">
+  <div class="modal">
+    <h3>진화시키겠습니까?</h3>
+    <p>30초 동안 함께 숨쉬기 명상을 하면 감정 몬스터가 진화해요. 진화는 몬스터마다 한 번만 할 수 있어요.</p>
+    <div class="btn-row" style="justify-content:center; margin-top:10px;">
+      <button class="btn secondary" id="evolveCancelBtn">아니요</button>
+      <button class="btn" id="evolveAcceptBtn">네, 진화할래요</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayMeditation">
+  <div class="modal">
+    <h3>숨쉬기 명상</h3>
+    <div class="breath-circle" id="breathCircle">30</div>
+    <div class="breath-text" id="breathText">숨을 크게 들이쉬어요...</div>
+  </div>
+</div>
+
+<div class="overlay" id="overlayEvolveDone">
+  <div class="modal">
+    <h3>진화 완료! ✨</h3>
+    <div class="sparkle-wrap"><img id="evolveDoneImg" src=""></div>
+    <p id="evolveDoneName" style="font-weight:800; color:var(--primary-dark);"></p>
+    <p>에너지 +100을 받았어요!</p>
+    <button class="btn block" id="evolveDoneOkBtn">확인</button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   감정 몬스터 주식회사 — 애플리케이션 스크립트
+   ========================================================= */
+
+// ===================== 0. 설정 =====================
+const CONFIG = {
+  // 배포 시 여기에 Apps Script 웹앱 URL을 붙여넣으세요. (설정가이드.md 5절 참고)
+  SCRIPT_URL: '',
+  // 안내 멘트 화면에 쓸 마이크 와조스키 이미지 URL (교사가 직접 준비한 호스팅 URL)
+  MIKE_IMAGE_URL: '',
+  REQUEST_TIMEOUT_MS: 5000,
+  DEMO_TEACHER_PIN: '0000'
+};
+
+// ===================== 1. 내장 데이터 =====================
+
+// 감정단어 100개 (10 카테고리 x 10단어)
+const EMOTION_WORDS = [
+[1,'화/분노/짜증','화남','마음에 안 드는 일이 있어서 기분이 나빠지고 속이 부글부글 끓는 느낌이에요.'],
+[2,'화/분노/짜증','분노','정말 크게 화가 나서 온몸이 뜨거워지고 소리치고 싶은 느낌이에요.'],
+[3,'화/분노/짜증','짜증','자꾸 마음에 안 드는 일이 생겨서 신경질이 나는 느낌이에요.'],
+[4,'화/분노/짜증','억울함','나는 잘못한 게 없는데 혼나거나 손해를 봐서 답답하고 속상한 느낌이에요.'],
+[5,'화/분노/짜증','분함','진 것 같거나 손해를 봐서 마음이 화나고 아쉬운 느낌이에요.'],
+[6,'화/분노/짜증','성남','누가 나를 자꾸 건드려서 화가 나는 느낌이에요.'],
+[7,'화/분노/짜증','화딱지남','갑자기 확 화가 치밀어 오르는 느낌이에요.'],
+[8,'화/분노/짜증','예민함','작은 일에도 신경이 곤두서서 쉽게 짜증이 나는 느낌이에요.'],
+[9,'화/분노/짜증','신경질남','사소한 일에도 날카롭게 반응하고 싶은 느낌이에요.'],
+[10,'화/분노/짜증','폭발직전','화가 너무 쌓여서 금방이라도 터질 것 같은 느낌이에요.'],
+[11,'기쁨/행복/신나다','기쁨','좋은 일이 생겨서 마음이 환해지고 웃음이 나는 느낌이에요.'],
+[12,'기쁨/행복/신나다','행복','마음이 편안하고 따뜻하며 아주 만족스러운 느낌이에요.'],
+[13,'기쁨/행복/신나다','신남','재미있는 일을 앞두고 몸이 들썩들썩 움직이고 싶은 느낌이에요.'],
+[14,'기쁨/행복/신나다','즐거움','지금 하는 일이 재미있어서 웃음이 절로 나는 느낌이에요.'],
+[15,'기쁨/행복/신나다','유쾌함','기분이 가볍고 즐거워서 자꾸 웃고 싶은 느낌이에요.'],
+[16,'기쁨/행복/신나다','벅참','기쁨이 너무 커서 가슴이 꽉 차는 것 같은 느낌이에요.'],
+[17,'기쁨/행복/신나다','상쾌함','몸과 마음이 깨끗하고 개운한 기분 좋은 느낌이에요.'],
+[18,'기쁨/행복/신나다','흐뭇함','뿌듯하고 기분 좋게 미소가 지어지는 느낌이에요.'],
+[19,'기쁨/행복/신나다','짜릿함','갑자기 온몸에 전기가 통하듯 신나는 느낌이에요.'],
+[20,'기쁨/행복/신나다','들뜸','좋은 일을 앞두고 마음이 붕 뜬 것처럼 설레는 느낌이에요.'],
+[21,'슬픔/우울/외로움','슬픔','마음이 아프고 눈물이 날 것 같은 느낌이에요.'],
+[22,'슬픔/우울/외로움','우울함','기운이 없고 마음이 축 가라앉는 느낌이에요.'],
+[23,'슬픔/우울/외로움','외로움','곁에 아무도 없는 것 같아서 쓸쓸한 느낌이에요.'],
+[24,'슬픔/우울/외로움','서러움','억울하고 속상해서 눈물이 나는 느낌이에요.'],
+[25,'슬픔/우울/외로움','허전함','무언가 빠진 것처럼 마음이 텅 빈 느낌이에요.'],
+[26,'슬픔/우울/외로움','쓸쓸함','혼자인 것 같아서 마음이 조금 춥게 느껴지는 느낌이에요.'],
+[27,'슬픔/우울/외로움','침울함','기분이 가라앉아서 말도 하기 싫은 느낌이에요.'],
+[28,'슬픔/우울/외로움','그리움','보고 싶은 사람이나 것이 떠올라 마음이 아련한 느낌이에요.'],
+[29,'슬픔/우울/외로움','속상함','일이 뜻대로 안 되어서 마음이 편치 않은 느낌이에요.'],
+[30,'슬픔/우울/외로움','눈물남','마음이 벅차거나 아파서 눈물이 나오려는 느낌이에요.'],
+[31,'사랑/편안/만족','사랑스러움','누군가가 너무 예쁘고 소중하게 느껴지는 마음이에요.'],
+[32,'사랑/편안/만족','편안함','몸과 마음이 느긋하고 걱정이 없는 느낌이에요.'],
+[33,'사랑/편안/만족','만족함','지금 상태가 마음에 들어서 더 바랄 게 없는 느낌이에요.'],
+[34,'사랑/편안/만족','포근함','따뜻하게 안기는 것처럼 마음이 부드러운 느낌이에요.'],
+[35,'사랑/편안/만족','안정감','흔들리지 않고 마음이 든든한 느낌이에요.'],
+[36,'사랑/편안/만족','다정함','상대에게 따뜻하고 살갑게 마음이 가는 느낌이에요.'],
+[37,'사랑/편안/만족','애틋함','누군가를 생각하면 마음이 짠하고 소중하게 느껴지는 느낌이에요.'],
+[38,'사랑/편안/만족','여유로움','급하지 않고 마음에 넉넉한 틈이 있는 느낌이에요.'],
+[39,'사랑/편안/만족','흡족함','마음에 쏙 들어서 기분이 좋은 느낌이에요.'],
+[40,'사랑/편안/만족','평화로움','다투는 것 없이 마음이 고요하고 잔잔한 느낌이에요.'],
+[41,'무서움/불안/긴장','무서움','위험하거나 나쁜 일이 생길까봐 겁이 나는 느낌이에요.'],
+[42,'무서움/불안/긴장','불안함','무슨 일이 생길지 몰라서 마음이 조마조마한 느낌이에요.'],
+[43,'무서움/불안/긴장','긴장됨','중요한 일을 앞두고 몸이 뻣뻣해지는 느낌이에요.'],
+[44,'무서움/불안/긴장','두려움','큰일이 날 것 같아서 심장이 쿵쿵 뛰는 느낌이에요.'],
+[45,'무서움/불안/긴장','걱정됨','안 좋은 일이 생길까 봐 자꾸 마음이 쓰이는 느낌이에요.'],
+[46,'무서움/불안/긴장','조마조마함','어떻게 될지 몰라서 마음을 졸이는 느낌이에요.'],
+[47,'무서움/불안/긴장','겁남','놀라거나 무서워서 몸이 움츠러드는 느낌이에요.'],
+[48,'무서움/불안/긴장','오싹함','갑자기 소름이 돋을 만큼 무서운 느낌이에요.'],
+[49,'무서움/불안/긴장','초조함','시간이 없거나 결과가 궁금해서 안절부절못하는 느낌이에요.'],
+[50,'무서움/불안/긴장','떨림','무섭거나 긴장돼서 몸이 떨리는 느낌이에요.'],
+[51,'부끄러움/당황/난처','부끄러움','남들이 볼까봐 얼굴이 화끈거리고 숨고 싶은 느낌이에요.'],
+[52,'부끄러움/당황/난처','당황스러움','생각지 못한 일이 생겨서 어찌할 바를 모르는 느낌이에요.'],
+[53,'부끄러움/당황/난처','난처함','어떻게 해야 할지 몰라서 곤란한 느낌이에요.'],
+[54,'부끄러움/당황/난처','창피함','실수를 해서 남들 앞에서 얼굴을 들기 어려운 느낌이에요.'],
+[55,'부끄러움/당황/난처','민망함','어색하고 쑥스러워서 몸 둘 바를 모르는 느낌이에요.'],
+[56,'부끄러움/당황/난처','쑥스러움','관심을 받아서 얼굴이 붉어지고 어색한 느낌이에요.'],
+[57,'부끄러움/당황/난처','얼떨떨함','갑작스러운 일에 정신이 없고 얼떨한 느낌이에요.'],
+[58,'부끄러움/당황/난처','곤란함','어느 쪽을 선택해야 할지 몰라 난감한 느낌이에요.'],
+[59,'부끄러움/당황/난처','머쓱함','계획이 어긋나서 조금 어색하고 겸연쩍은 느낌이에요.'],
+[60,'부끄러움/당황/난처','눈치보임','남들이 어떻게 생각할지 신경이 쓰이는 느낌이에요.'],
+[61,'고마움/미안함/배려','고마움','누군가 나를 도와줘서 마음이 따뜻해지는 느낌이에요.'],
+[62,'고마움/미안함/배려','미안함','내가 잘못해서 상대에게 마음이 쓰이고 사과하고 싶은 느낌이에요.'],
+[63,'고마움/미안함/배려','감사함','받은 것에 대해 마음 깊이 고마움을 느끼는 마음이에요.'],
+[64,'고마움/미안함/배려','배려심','다른 사람의 기분을 먼저 생각해주는 따뜻한 마음이에요.'],
+[65,'고마움/미안함/배려','죄송함','내 실수로 상대가 힘들었을까봐 마음이 무거운 느낌이에요.'],
+[66,'고마움/미안함/배려','뭉클함','고마운 마음이 커서 가슴이 따뜻하게 벅차오르는 느낌이에요.'],
+[67,'고마움/미안함/배려','감동받음','누군가의 마음 씀씀이에 마음이 크게 움직이는 느낌이에요.'],
+[68,'고마움/미안함/배려','안쓰러움','힘들어하는 사람을 보면서 도와주고 싶은 마음이에요.'],
+[69,'고마움/미안함/배려','도와주고싶음','힘든 친구를 보면 손 내밀어 돕고 싶은 마음이에요.'],
+[70,'고마움/미안함/배려','챙겨주고싶음','소중한 사람을 살뜰히 보살펴주고 싶은 마음이에요.'],
+[71,'용기/자신감/보람','용기','무섭거나 어려운 일이어도 씩씩하게 해보려는 마음이에요.'],
+[72,'용기/자신감/보람','자신감','내가 잘 할 수 있다고 믿는 든든한 마음이에요.'],
+[73,'용기/자신감/보람','보람','힘들게 한 일을 끝내고 나서 뿌듯하게 느껴지는 마음이에요.'],
+[74,'용기/자신감/보람','뿌듯함','스스로 해낸 일이 자랑스러워서 마음이 꽉 차는 느낌이에요.'],
+[75,'용기/자신감/보람','당당함','부끄럽지 않고 떳떳하게 나설 수 있는 느낌이에요.'],
+[76,'용기/자신감/보람','의욕참','무언가를 해보고 싶은 힘이 마구 솟는 느낌이에요.'],
+[77,'용기/자신감/보람','자랑스러움','내가 한 일이나 내 사람이 멋져서 널리 알리고 싶은 마음이에요.'],
+[78,'용기/자신감/보람','성취감','목표한 것을 이뤄내서 느끼는 뿌듯한 기분이에요.'],
+[79,'용기/자신감/보람','도전정신','어려워 보여도 한번 해보고 싶은 씩씩한 마음이에요.'],
+[80,'용기/자신감/보람','대견함','스스로나 남이 잘해낸 것이 기특하게 느껴지는 마음이에요.'],
+[81,'감동/설렘/신기','감동','마음이 크게 움직여서 눈물이 날 것 같은 느낌이에요.'],
+[82,'감동/설렘/신기','설렘','좋은 일을 앞두고 가슴이 콩닥콩닥 뛰는 느낌이에요.'],
+[83,'감동/설렘/신기','신기함','처음 보는 놀라운 것에 눈이 동그래지는 느낌이에요.'],
+[84,'감동/설렘/신기','두근거림','심장이 빠르게 뛰면서 기대되는 느낌이에요.'],
+[85,'감동/설렘/신기','경이로움','너무 놀랍고 대단해서 감탄이 나오는 느낌이에요.'],
+[86,'감동/설렘/신기','감격스러움','기다리던 일이 이루어져서 마음이 벅차오르는 느낌이에요.'],
+[87,'감동/설렘/신기','놀라움','예상하지 못한 일에 깜짝 놀라는 느낌이에요.'],
+[88,'감동/설렘/신기','흥미로움','더 알고 싶고 궁금해서 마음이 끌리는 느낌이에요.'],
+[89,'감동/설렘/신기','호기심','궁금한 것이 생겨서 알아보고 싶은 마음이에요.'],
+[90,'감동/설렘/신기','새로움','처음 겪는 일이라 낯설지만 신선하게 느껴지는 느낌이에요.'],
+[91,'고통/후회/답답','고통스러움','몸이나 마음이 너무 아파서 힘든 느낌이에요.'],
+[92,'고통/후회/답답','후회됨','그렇게 하지 말걸 하고 아쉬워하는 마음이에요.'],
+[93,'고통/후회/답답','답답함','마음이 꽉 막힌 것처럼 갑갑한 느낌이에요.'],
+[94,'고통/후회/답답','힘듦','몸과 마음이 지치고 버거운 느낌이에요.'],
+[95,'고통/후회/답답','지침','기운이 다 빠져서 더는 움직이기 싫은 느낌이에요.'],
+[96,'고통/후회/답답','막막함','어떻게 해야 할지 몰라서 눈앞이 캄캄한 느낌이에요.'],
+[97,'고통/후회/답답','아쉬움','바라던 대로 되지 않아서 마음에 남는 느낌이에요.'],
+[98,'고통/후회/답답','답답증','속이 시원하지 않고 자꾸 갑갑한 느낌이에요.'],
+[99,'고통/후회/답답','괴로움','마음이 몹시 힘들고 아픈 느낌이에요.'],
+[100,'고통/후회/답답','미련남음','지나간 일에 마음이 계속 붙잡혀 있는 느낌이에요.']
+].map(r => ({no:r[0], category:r[1], word:r[2], meaning:r[3]}));
+
+// 상황카드 24개
+const SITUATION_CARDS = [
+[1,'짝꿍이 내 지우개를 허락 없이 가져갔어요.',['화남','속상함','당황스러움','억울함']],
+[2,'피구 경기에서 우리 팀이 이겼어요.',['신남','뿌듯함','자랑스러움','짜릿함']],
+[3,'곧 내 발표 차례가 다가오고 있어요.',['긴장됨','떨림','걱정됨','두근거림']],
+[4,'준비물을 깜빡하고 학교에 안 가져왔어요.',['당황스러움','걱정됨','속상함','창피함']],
+[5,'넘어진 친구를 내가 도와줬어요.',['뿌듯함','안쓰러움','배려심','대견함']],
+[6,'급식으로 내가 제일 좋아하는 반찬이 나왔어요.',['신남','기쁨','만족함','즐거움']],
+[7,'선생님께 잘했다고 칭찬을 받았어요.',['뿌듯함','자랑스러움','기쁨','벅참']],
+[8,'친구가 내 별명을 자꾸 놀리며 불러요.',['화남','속상함','짜증','창피함']],
+[9,'시험 결과가 나오기를 기다리고 있어요.',['긴장됨','조마조마함','걱정됨','초조함']],
+[10,'친구가 내 필통을 빌려주었어요.',['고마움','다정함','편안함','만족함']],
+[11,'실수로 친구의 그림을 망가뜨렸어요.',['미안함','당황스러움','속상함','걱정됨']],
+[12,'반 친구들 앞에서 노래를 부르게 되었어요.',['부끄러움','긴장됨','떨림','쑥스러움']],
+[13,'열심히 만든 만들기 작품이 망가졌어요.',['속상함','화남','답답함','아쉬움']],
+[14,'친구가 생일 선물을 몰래 준비해줬어요.',['감동','고마움','설렘','벅참']],
+[15,'갑자기 큰 소리가 나서 깜짝 놀랐어요.',['놀라움','무서움','두려움','오싹함']],
+[16,'오랫동안 준비한 대회에서 상을 받았어요.',['기쁨','자랑스러움','뿌듯함','감격스러움']],
+[17,'친한 친구가 전학을 가게 되었어요.',['슬픔','서러움','허전함','그리움']],
+[18,'어두운 복도를 혼자 지나가야 해요.',['무서움','긴장됨','떨림','오싹함']],
+[19,'새로운 학기에 낯선 친구와 짝이 되었어요.',['긴장됨','쑥스러움','걱정됨','신기함']],
+[20,'열심히 노력했지만 원하는 결과가 나오지 않았어요.',['속상함','아쉬움','답답함','후회됨']],
+[21,'친구와 오해가 생겨서 다투었어요.',['화남','속상함','답답함','미안함']],
+[22,'오늘 하루 종일 아무도 나와 놀아주지 않았어요.',['외로움','쓸쓸함','서러움','속상함']],
+[23,'주말에 가족과 즐거운 시간을 보냈어요.',['행복','편안함','만족함','즐거움']],
+[24,'어려운 문제를 스스로 풀어냈어요.',['뿌듯함','성취감','자신감','대견함']]
+].map(r => ({id:r[0], desc:r[1], choices:r[2]}));
+
+// 감정 몬스터 도전 가능 풀 (1세대 35종, 국가도감번호 기준)
+const POKEMON_POOL = [
+[1,'이상해씨',['풀','독']],[4,'파이리',['불꽃']],[7,'꼬부기',['물']],[10,'캐터피',['벌레']],
+[13,'뿔충이',['벌레','독']],[16,'구구',['노말','비행']],[19,'꼬렛',['노말']],[21,'깨비참',['노말','비행']],
+[23,'아보',['독']],[25,'피카츄',['전기']],[27,'모래두지',['땅']],[29,'니드런♀',['독']],
+[32,'니드런♂',['독']],[35,'삐삐',['페어리']],[37,'식스테일',['불꽃']],[39,'푸린',['노말','페어리']],
+[41,'주뱃',['독','비행']],[43,'뚜벅쵸',['풀','독']],[46,'파라스',['벌레','풀']],[48,'콘팡이',['벌레','독']],
+[50,'디그다',['땅']],[52,'나옹',['노말']],[54,'고라파덕',['물']],[56,'망키',['격투']],
+[58,'가디',['불꽃']],[60,'발챙이',['물']],[63,'아발자',['에스퍼']],[66,'알통몬',['격투']],
+[69,'모다피',['풀','독']],[72,'왕눈해',['물','독']],[74,'꼬마돌',['바위','땅']],[77,'포니타',['불꽃']],
+[79,'슬리프',['에스퍼']],[81,'코일',['전기','강철']],[84,'두두',['노말','비행']]
+].map(r => ({id:r[0], name:r[1], types:r[2]}));
+
+const POKEMON_TYPES_ALL = ['전체','노말','불꽃','물','전기','풀','얼음','격투','독','땅','비행','에스퍼','벌레','바위','고스트','드래곤','악','강철','페어리'];
+
+const SHOP_ITEMS_DEFAULT = [
+{상품ID:1, 상품명:'스티커 팩', 필요에너지:300, 재고수량:20},
+{상품ID:2, 상품명:'칭찬 도장', 필요에너지:200, 재고수량:30},
+{상품ID:3, 상품명:'미니 간식 쿠폰', 필요에너지:500, 재고수량:10},
+{상품ID:4, 상품명:'쉬는시간 5분 추가권', 필요에너지:800, 재고수량:5},
+{상품ID:5, 상품명:'좋아하는 자리 앉기권', 필요에너지:1000, 재고수량:3}
+];
+const SHOP_ITEM_EMOJI = ['🎨','⭐','🍪','⏰','🪑'];
+
+function spriteUrl(id){
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+}
+
+// ===================== 2. 로컬 저장(데모 모드) =====================
+const LS_PREFIX = 'emc_';
+const LocalDB = {
+  read(key, def){
+    try{ const v = localStorage.getItem(LS_PREFIX+key); return v===null ? def : JSON.parse(v); }
+    catch(e){ return def; }
+  },
+  write(key, val){ try{ localStorage.setItem(LS_PREFIX+key, JSON.stringify(val)); }catch(e){} }
+};
+function ensureDemoSeed(){
+  if(LocalDB.read('shopItems', null) === null) LocalDB.write('shopItems', JSON.parse(JSON.stringify(SHOP_ITEMS_DEFAULT)));
+  if(LocalDB.read('settings', null) === null) LocalDB.write('settings', {TEACHER_PIN: CONFIG.DEMO_TEACHER_PIN});
+  if(LocalDB.read('students', null) === null) LocalDB.write('students', []);
+  if(LocalDB.read('ledger', null) === null) LocalDB.write('ledger', []);
+  if(LocalDB.read('situationRecords', null) === null) LocalDB.write('situationRecords', []);
+  if(LocalDB.read('journal', null) === null) LocalDB.write('journal', []);
+  if(LocalDB.read('vault', null) === null) LocalDB.write('vault', []);
+}
+ensureDemoSeed();
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function genId(prefix){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+
+// ===================== 3. API 계층 =====================
+function getScriptUrl(){
+  const override = localStorage.getItem('emc_device_script_url');
+  return override || CONFIG.SCRIPT_URL || '';
+}
+function isConnected(){ return !!getScriptUrl(); }
+
+async function fetchWithTimeout(url, opts, ms){
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), ms || CONFIG.REQUEST_TIMEOUT_MS);
+  try{
+    const res = await fetch(url, Object.assign({}, opts, {signal: controller.signal}));
+    return res;
+  } finally { clearTimeout(timer); }
+}
+
+async function remoteGet(action, params){
+  const url = new URL(getScriptUrl());
+  url.searchParams.set('action', action);
+  Object.keys(params||{}).forEach(k => url.searchParams.set(k, params[k]));
+  const res = await fetchWithTimeout(url.toString(), {method:'GET'}, CONFIG.REQUEST_TIMEOUT_MS);
+  return res.json();
+}
+async function remotePost(action, body){
+  const res = await fetchWithTimeout(getScriptUrl(), {
+    method:'POST',
+    headers: {'Content-Type':'text/plain;charset=utf-8'}, // preflight 회피
+    body: JSON.stringify(Object.assign({action}, body))
+  }, CONFIG.REQUEST_TIMEOUT_MS);
+  return res.json();
+}
+
+// ---- 데모(로컬) 구현 ----
+const Demo = {
+  getStudent(name){ return LocalDB.read('students', []).find(s => s.학생이름 === name) || null; },
+  saveStudents(list){ LocalDB.write('students', list); },
+  login(name, pin){
+    name = (name||'').trim(); pin = String(pin||'').trim();
+    if(!name || pin.length !== 4) return {ok:false, error:'이름과 4자리 PIN을 입력해주세요.'};
+    const students = LocalDB.read('students', []);
+    let student = students.find(s => s.학생이름 === name);
+    let isNew = false;
+    if(!student){
+      student = {학생이름:name, PIN:pin, 보유에너지:0, 감정평균점수:0};
+      students.push(student);
+      this.saveStudents(students);
+      isNew = true;
+    } else if(String(student.PIN) !== pin){
+      return {ok:false, error:'PIN이 일치하지 않아요. 다시 확인해주세요.'};
+    }
+    return {ok:true, isNew, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수}};
+  },
+  state(name){
+    const student = this.getStudent(name);
+    if(!student) return {ok:false, error:'학생을 찾을 수 없습니다.'};
+    const ledger = LocalDB.read('ledger', []);
+    const today = todayStr();
+    const done = (act) => ledger.some(r => r.학생===name && r.날짜===today && r.활동===act);
+    return {ok:true, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수},
+      doneToday:{matching:done('카드매칭'), situation:done('상황표현'), journal:done('주식회사일지')}};
+  },
+  adjustEnergy(name, activity, gained, used){
+    const students = LocalDB.read('students', []);
+    const s = students.find(x => x.학생이름 === name);
+    if(!s) return 0;
+    let next = (Number(s.보유에너지)||0) + (Number(gained)||0) - (Number(used)||0);
+    if(next < 0) next = 0;
+    s.보유에너지 = next;
+    this.saveStudents(students);
+    const ledger = LocalDB.read('ledger', []);
+    ledger.push({기록ID:genId('erg'), 학생:name, 날짜:todayStr(), 활동:activity, 획득에너지:Number(gained)||0, 사용에너지:Number(used)||0});
+    LocalDB.write('ledger', ledger);
+    return next;
+  },
+  hasActivityToday(name, activity){
+    const ledger = LocalDB.read('ledger', []);
+    return ledger.some(r => r.학생===name && r.날짜===todayStr() && r.활동===activity);
+  },
+  matching(name){
+    if(this.hasActivityToday(name,'카드매칭')) return {ok:false, error:'오늘은 이미 카드 매칭을 완료했어요!'};
+    const energy = this.adjustEnergy(name,'카드매칭',200,0);
+    return {ok:true, gained:200, energy};
+  },
+  situation(name, situationId, emotions, expression){
+    if(this.hasActivityToday(name,'상황표현')) return {ok:false, error:'오늘은 이미 상황 감정표현을 완료했어요!'};
+    const recs = LocalDB.read('situationRecords', []);
+    recs.push({기록ID:genId('sit'), 학생:name, 날짜:todayStr(), 상황ID:situationId, 선택한감정:(emotions||[]).join(','), 작성한표현방법:expression||'', 획득에너지:300});
+    LocalDB.write('situationRecords', recs);
+    const energy = this.adjustEnergy(name,'상황표현',300,0);
+    return {ok:true, gained:300, energy};
+  },
+  assignMonster(name, monster, emotions){
+    const recordId = genId('mon');
+    const vault = LocalDB.read('vault', []);
+    vault.push({기록ID:recordId, 학생:name, 날짜:todayStr(), 몬스터ID:monster.id, 몬스터명:monster.name, 몬스터이미지:monster.image, 몬스터타입:monster.types.join(','), 습득한감정:(emotions||[]).join(','), 진화여부:'N'});
+    LocalDB.write('vault', vault);
+    return {ok:true, recordId};
+  },
+  journal(name, score, emotions, note){
+    if(this.hasActivityToday(name,'주식회사일지')) return {ok:false, error:'오늘은 이미 주식회사 일지를 작성했어요!'};
+    const j = LocalDB.read('journal', []);
+    j.push({기록ID:genId('jrn'), 학생:name, 날짜:todayStr(), ['5점척도점수']:score, 선택한감정어휘:(emotions||[]).join(','), 학교생활일지:note||'', 획득에너지:200});
+    LocalDB.write('journal', j);
+    const energy = this.adjustEnergy(name,'주식회사일지',200,0);
+    const mine = j.filter(r => r.학생===name);
+    const avg = Math.round((mine.reduce((a,r)=>a+(Number(r['5점척도점수'])||0),0)/mine.length)*10)/10;
+    const students = LocalDB.read('students', []);
+    const s = students.find(x=>x.학생이름===name); if(s){ s.감정평균점수 = avg; this.saveStudents(students); }
+    return {ok:true, gained:200, energy, avgScore:avg};
+  },
+  purchase(name, productId){
+    const items = LocalDB.read('shopItems', []);
+    const item = items.find(i => String(i.상품ID)===String(productId));
+    if(!item) return {ok:false, error:'상품을 찾을 수 없습니다.'};
+    if(item.재고수량 <= 0) return {ok:false, error:'재고가 없어요.'};
+    const student = this.getStudent(name);
+    if(!student) return {ok:false, error:'학생을 찾을 수 없습니다.'};
+    if(Number(student.보유에너지) < Number(item.필요에너지)) return {ok:false, error:'에너지가 부족해요.'};
+    item.재고수량 -= 1;
+    LocalDB.write('shopItems', items);
+    const energy = this.adjustEnergy(name,'매점구매',0,item.필요에너지);
+    const purchases = LocalDB.read('purchases', []);
+    purchases.push({구매ID:genId('buy'), 학생:name, 날짜:todayStr(), 상품명:item.상품명, 차감에너지:item.필요에너지});
+    LocalDB.write('purchases', purchases);
+    return {ok:true, energy, productName:item.상품명};
+  },
+  evolve(name, recordId){
+    const vault = LocalDB.read('vault', []);
+    const rec = vault.find(v => v.기록ID === recordId);
+    if(!rec) return {ok:false, error:'몬스터 기록을 찾을 수 없습니다.'};
+    if(rec.학생 !== name) return {ok:false, error:'내 몬스터가 아니에요.'};
+    if(rec.진화여부 === 'Y') return {ok:false, error:'이미 진화한 몬스터예요.'};
+    rec.진화여부 = 'Y';
+    LocalDB.write('vault', vault);
+    const energy = this.adjustEnergy(name,'몬스터진화',100,0);
+    return {ok:true, gained:100, energy};
+  },
+  vaultMine(name){ return {ok:true, vault: LocalDB.read('vault', []).filter(v=>v.학생===name)}; },
+  vaultAll(){ return {ok:true, vault: LocalDB.read('vault', [])}; },
+  students(){ return {ok:true, students: LocalDB.read('students', []).map(s=>({name:s.학생이름, energy:s.보유에너지, avgScore:s.감정평균점수}))}; },
+  teacherAuth(pin){
+    const settings = LocalDB.read('settings', {TEACHER_PIN: CONFIG.DEMO_TEACHER_PIN});
+    if(String(pin) === String(settings.TEACHER_PIN)) return {ok:true};
+    return {ok:false, error:'교사 PIN이 일치하지 않아요.'};
+  },
+  teacherAdjust(teacherPin, name, delta, reason){
+    const auth = this.teacherAuth(teacherPin);
+    if(!auth.ok) return auth;
+    const d = Number(delta)||0;
+    const activity = '교사수동조정' + (reason ? (':'+reason) : '');
+    const energy = d >= 0 ? this.adjustEnergy(name, activity, d, 0) : this.adjustEnergy(name, activity, 0, -d);
+    return {ok:true, energy};
+  }
+};
+
+// ---- 통합 API (연동시 원격, 아니면 데모) ----
+const Api = {
+  async bootstrap(){
+    if(isConnected()){
+      try{ return await remoteGet('bootstrap', {}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return {ok:true, emotionWords: EMOTION_WORDS, situationCards: SITUATION_CARDS.map(c=>({상황ID:c.id, 상황설명:c.desc, 감정후보1:c.choices[0], 감정후보2:c.choices[1], 감정후보3:c.choices[2], 감정후보4:c.choices[3]})), shopItems: LocalDB.read('shopItems', SHOP_ITEMS_DEFAULT)};
+  },
+  async login(name, pin){
+    if(isConnected()){
+      try{ return await remotePost('login', {name, pin}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요. 잠시 후 다시 시도해주세요.'}; }
+    }
+    return Demo.login(name, pin);
+  },
+  async state(name){
+    if(isConnected()){
+      try{ return await remoteGet('state', {name}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.state(name);
+  },
+  async matching(name){
+    if(isConnected()){
+      try{ return await remotePost('matching', {name}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.matching(name);
+  },
+  async situation(name, situationId, emotions, expression){
+    if(isConnected()){
+      try{ return await remotePost('situation', {name, situationId, emotions, expression}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.situation(name, situationId, emotions, expression);
+  },
+  async assignMonster(name, monster, emotions){
+    if(isConnected()){
+      try{ return await remotePost('assignMonster', {name, monster, emotions}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.assignMonster(name, monster, emotions);
+  },
+  async journal(name, score, emotions, note){
+    if(isConnected()){
+      try{ return await remotePost('journal', {name, score, emotions, note}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.journal(name, score, emotions, note);
+  },
+  async purchase(name, productId){
+    if(isConnected()){
+      try{ return await remotePost('purchase', {name, productId}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.purchase(name, productId);
+  },
+  async evolve(name, recordId){
+    if(isConnected()){
+      try{ return await remotePost('evolve', {name, recordId}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.evolve(name, recordId);
+  },
+  async vaultMine(name){
+    if(isConnected()){
+      try{ return await remoteGet('vaultMine', {name}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.vaultMine(name);
+  },
+  async vaultAll(){
+    if(isConnected()){
+      try{ return await remoteGet('vaultAll', {}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.vaultAll();
+  },
+  async students(){
+    if(isConnected()){
+      try{ return await remoteGet('students', {}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.students();
+  },
+  async teacherAuth(pin){
+    if(isConnected()){
+      try{ return await remotePost('teacherAuth', {pin}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.teacherAuth(pin);
+  },
+  async teacherAdjust(teacherPin, name, delta, reason){
+    if(isConnected()){
+      try{ return await remotePost('teacherAdjust', {teacherPin, name, delta, reason}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.teacherAdjust(teacherPin, name, delta, reason);
+  }
+};
+
+// ===================== 4. 앱 상태 =====================
+const state = {
+  student: null,
+  doneToday: {matching:false, situation:false, journal:false},
+  emotionWords: EMOTION_WORDS,
+  situationCards: SITUATION_CARDS,
+  shopItems: [],
+  earn: {matchedCount:0, matchedWords:[], situation:null, selectedEmotions:[], drawnMonster:null},
+  journal: {score:0, emotions:[]},
+  vaultMine: [],
+  currentDetailRecord: null,
+  dexMode: 'mine'
+};
+
+// ===================== 5. 유틸 =====================
+function $(sel){ return document.querySelector(sel); }
+function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+function show(id){
+  $all('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('screen-'+id);
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+}
+function toast(msg){
+  const wrap = $('#toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(()=> t.remove(), 2600);
+}
+function applyMikeImage(){
+  $all('.mike-box').forEach(box => {
+    if(CONFIG.MIKE_IMAGE_URL){
+      box.innerHTML = `<img src="${CONFIG.MIKE_IMAGE_URL}" alt="마이크 와조스키">`;
+    }
+  });
+}
+function refreshConnBadge(){
+  const connected = isConnected();
+  $('#connBadge').innerHTML = connected
+    ? `<span class="badge on">🟢 스프레드시트 연동됨</span>`
+    : `<span class="badge off">🟡 미리보기 데모 모드</span>`;
+  $('#footerConn').textContent = connected ? '스프레드시트 연동됨' : '미리보기 데모 모드 (로컬 저장)';
+}
+function findEmotionMeaning(word){
+  const found = state.emotionWords.find(w => (w.word||w.단어) === word);
+  return found ? (found.meaning||found.뜻) : null;
+}
+
+// ===================== 6. 로그인 / 온보딩 =====================
+let pinBuffer = '';
+function buildKeypad(container, onDigit, onDelete){
+  container.innerHTML = '';
+  const layout = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+  layout.forEach(k => {
+    const b = document.createElement('button');
+    b.textContent = k;
+    if(k === '⌫'){ b.addEventListener('click', onDelete); }
+    else if(k === '✓'){ b.style.background='var(--secondary)'; b.style.color='#fff'; b.addEventListener('click', ()=> $('#loginSubmitBtn').click()); }
+    else { b.addEventListener('click', ()=> onDigit(k)); }
+    container.appendChild(b);
+  });
+}
+function renderPinDots(){
+  $all('#pinDots .pin-dot').forEach((d,i) => d.classList.toggle('filled', i < pinBuffer.length));
+}
+buildKeypad($('#keypad'), (d)=>{
+  if(pinBuffer.length < 4){ pinBuffer += d; renderPinDots(); }
+}, ()=>{
+  pinBuffer = pinBuffer.slice(0,-1); renderPinDots();
+});
+
+$('#loginSubmitBtn').addEventListener('click', async () => {
+  const name = $('#nameInput').value.trim();
+  $('#loginMsg').textContent = '';
+  if(!name){ $('#loginMsg').textContent = '이름을 입력해주세요.'; return; }
+  if(pinBuffer.length !== 4){ $('#loginMsg').textContent = 'PIN 4자리를 모두 입력해주세요.'; return; }
+  $('#loginSubmitBtn').disabled = true;
+  const res = await Api.login(name, pinBuffer);
+  $('#loginSubmitBtn').disabled = false;
+  if(!res.ok){ $('#loginMsg').textContent = res.error || '로그인에 실패했어요.'; pinBuffer=''; renderPinDots(); return; }
+  await enterApp(res.student, res.isNew);
+});
+
+async function enterApp(student, isNew){
+  state.student = student;
+  localStorage.setItem('emc_current_student', student.name);
+  const boot = await Api.bootstrap();
+  if(boot.ok){
+    if(boot.emotionWords && boot.emotionWords.length) state.emotionWords = normalizeWords(boot.emotionWords);
+    if(boot.situationCards && boot.situationCards.length) state.situationCards = normalizeSituations(boot.situationCards);
+    state.shopItems = boot.shopItems || [];
+  } else {
+    state.shopItems = LocalDB.read('shopItems', SHOP_ITEMS_DEFAULT);
+  }
+  await refreshState();
+  renderDashboard();
+  show('dashboard');
+  if(isNew){ $('#overlayOnboarding').classList.add('active'); }
+}
+function normalizeWords(list){
+  return list.map(w => w.word ? w : {no:w.번호, category:w.카테고리, word:w.단어, meaning:w.뜻});
+}
+function normalizeSituations(list){
+  return list.map(c => c.desc ? c : {id:c.상황ID, desc:c.상황설명, choices:[c.감정후보1,c.감정후보2,c.감정후보3,c.감정후보4].filter(Boolean)});
+}
+
+async function refreshState(){
+  const res = await Api.state(state.student.name);
+  if(res.ok){
+    state.student = res.student;
+    state.doneToday = res.doneToday;
+  }
+}
+
+$('#onboardingOkBtn').addEventListener('click', ()=> $('#overlayOnboarding').classList.remove('active'));
+
+$('#logoutBtn').addEventListener('click', ()=>{
+  state.student = null;
+  localStorage.removeItem('emc_current_student');
+  pinBuffer=''; renderPinDots();
+  $('#nameInput').value='';
+  show('login');
+});
+
+// ===================== 7. 대시보드 =====================
+function renderDashboard(){
+  const s = state.student;
+  $('#idName').textContent = s.name + ' 사원';
+  const energy = Number(s.energy)||0;
+  const pct = Math.max(6, Math.min(100, (energy % 1000)/10));
+  $('#batteryFill').style.width = pct + '%';
+  $('#batteryNum').textContent = energy;
+  $('#idSub').textContent = '감정평균점수 ' + (s.avgScore ? s.avgScore : '아직 없음');
+  $('#doneEarn').classList.toggle('hidden', !state.doneToday.matching || !state.doneToday.situation);
+  $('#doneJournal').classList.toggle('hidden', !state.doneToday.journal);
+  // 최근 몬스터 아바타
+  Api.vaultMine(s.name).then(res=>{
+    if(res.ok && res.vault.length){
+      const last = res.vault[res.vault.length-1];
+      $('#idAvatar').innerHTML = `<img src="${last.몬스터이미지}" alt="${last.몬스터명}">`;
+    }
+  });
+  refreshConnBadge();
+}
+
+$all('[data-go]').forEach(el => {
+  el.addEventListener('click', () => {
+    const target = el.getAttribute('data-go');
+    if(target === 'earn') openEarn();
+    else if(target === 'journal') openJournal();
+    else if(target === 'shop') openShop();
+    else if(target === 'vault') openVault();
+    else if(target === 'dashboard'){ refreshState().then(renderDashboard); show('dashboard'); }
+    else show(target);
+  });
+});
+$('#gearBtn').addEventListener('click', openTeacherPinModal);
+
+// ===================== 8. 감정 에너지 획득 (매칭 + 상황표현) =====================
+async function openEarn(){
+  await refreshState();
+  show('earn');
+  const blocked = state.doneToday.matching && state.doneToday.situation;
+  $('#earnBlocked').classList.toggle('hidden', !blocked);
+  $('#earnFlow').classList.toggle('hidden', blocked);
+  if(blocked) return;
+
+  state.earn = {matchedCount:0, matchedWords:[], situation:null, selectedEmotions:[], drawnMonster:null};
+  $('#earnComplete').classList.add('hidden');
+  $('#monsterResult').classList.add('hidden');
+  $('#drawSpinner').classList.add('hidden');
+
+  if(state.doneToday.matching){
+    // 매칭은 끝났지만 상황표현이 안 끝난 경우 (드문 케이스): 바로 STEP2로
+    goToSituationStep();
+  } else {
+    goToMatchStep();
+  }
+}
+
+function pickRandomWords(n){
+  const pool = [...state.emotionWords];
+  const picked = [];
+  for(let i=0;i<n && pool.length;i++){
+    const idx = Math.floor(Math.random()*pool.length);
+    picked.push(pool.splice(idx,1)[0]);
+  }
+  return picked;
+}
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function goToMatchStep(){
+  $('#stepPill1').classList.add('active'); $('#stepPill2').classList.remove('active');
+  $('#matchStep').classList.remove('hidden'); $('#situationStep').classList.add('hidden');
+  $('#earnComplete').classList.add('hidden');
+  const words = pickRandomWords(3);
+  state.earn.roundWords = words;
+  const leftCol = $('#matchLeft'), rightCol = $('#matchRight');
+  leftCol.innerHTML = ''; rightCol.innerHTML = '';
+  const shuffledRight = shuffle(words);
+  words.forEach((w, i) => {
+    const item = document.createElement('div');
+    item.className = 'match-item';
+    item.dataset.word = w.word;
+    item.textContent = w.word;
+    leftCol.appendChild(item);
+  });
+  shuffledRight.forEach(w => {
+    const target = document.createElement('div');
+    target.className = 'match-target';
+    target.dataset.word = w.word;
+    target.textContent = w.meaning;
+    rightCol.appendChild(target);
+  });
+  initMatchDrag();
+}
+
+// ---- SVG 드래그 라인 매칭 ----
+function initMatchDrag(){
+  const svg = $('#matchSvg');
+  const gameEl = $('#matchGame');
+  svg.innerHTML = '';
+  let dragging = null;
+  let tempLine = null;
+
+  function pointFor(el){
+    const r = el.getBoundingClientRect();
+    const gr = gameEl.getBoundingClientRect();
+    const isLeft = el.classList.contains('match-item');
+    return { x: (isLeft ? r.right : r.left) - gr.left, y: (r.top + r.height/2) - gr.top };
+  }
+  function localPoint(evt){
+    const gr = gameEl.getBoundingClientRect();
+    return { x: evt.clientX - gr.left, y: evt.clientY - gr.top };
+  }
+  function drawLine(x1,y1,x2,y2,cls){
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+    line.setAttribute('stroke', cls==='ok' ? '#00b894' : (cls==='bad' ? '#ff6b6b' : '#6c5ce7'));
+    line.setAttribute('stroke-width','4');
+    line.setAttribute('stroke-linecap','round');
+    svg.appendChild(line);
+    return line;
+  }
+
+  $all('.match-item').forEach(item => {
+    item.addEventListener('pointerdown', (e) => {
+      if(item.classList.contains('matched')) return;
+      e.preventDefault();
+      dragging = item;
+      item.classList.add('dragging');
+      item.setPointerCapture(e.pointerId);
+      const p0 = pointFor(item);
+      tempLine = drawLine(p0.x, p0.y, p0.x, p0.y, 'temp');
+    });
+    item.addEventListener('pointermove', (e) => {
+      if(dragging !== item || !tempLine) return;
+      const p0 = pointFor(item);
+      const p1 = localPoint(e);
+      tempLine.setAttribute('x2', p1.x); tempLine.setAttribute('y2', p1.y);
+    });
+    const endDrag = (e) => {
+      if(dragging !== item) return;
+      item.classList.remove('dragging');
+      const p1 = localPoint(e);
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const targetEl = under && under.closest ? under.closest('.match-target') : null;
+      if(tempLine) tempLine.remove();
+      tempLine = null;
+      if(targetEl && !targetEl.classList.contains('matched')){
+        if(targetEl.dataset.word === item.dataset.word){
+          const p0 = pointFor(item), p2 = pointFor(targetEl);
+          drawLine(p0.x,p0.y,p2.x,p2.y,'ok');
+          item.classList.add('matched');
+          targetEl.classList.add('matched');
+          state.earn.matchedWords.push(item.dataset.word);
+          state.earn.matchedCount++;
+          if(state.earn.matchedCount >= 3){
+            setTimeout(onMatchComplete, 350);
+          }
+        } else {
+          targetEl.classList.add('wrong');
+          setTimeout(()=> targetEl.classList.remove('wrong'), 320);
+          toast('다시 시도해봐요!');
+        }
+      }
+      dragging = null;
+    };
+    item.addEventListener('pointerup', endDrag);
+    item.addEventListener('pointercancel', endDrag);
+  });
+}
+
+async function onMatchComplete(){
+  const res = await Api.matching(state.student.name);
+  if(res.ok){
+    state.student.energy = res.energy;
+    toast('카드 매칭 완료! +200 에너지');
+    goToSituationStep();
+  } else {
+    toast(res.error || '처리 중 문제가 발생했어요.');
+  }
+}
+
+function goToSituationStep(){
+  $('#stepPill1').classList.remove('active'); $('#stepPill2').classList.add('active');
+  $('#matchStep').classList.add('hidden'); $('#situationStep').classList.remove('hidden');
+  const recentIds = LocalDB.read('recentSituations_'+state.student.name, []);
+  let pool = state.situationCards.filter(c => !recentIds.includes(c.id));
+  if(pool.length === 0) pool = state.situationCards;
+  const card = pool[Math.floor(Math.random()*pool.length)];
+  state.earn.situation = card;
+  state.earn.selectedEmotions = [];
+  const nextRecent = [card.id, ...recentIds].slice(0,5);
+  LocalDB.write('recentSituations_'+state.student.name, nextRecent);
+
+  $('#situationDesc').textContent = card.desc;
+  const chipWrap = $('#situationChips');
+  chipWrap.innerHTML = '';
+  card.choices.forEach(choice => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = choice;
+    chip.addEventListener('click', () => {
+      chip.classList.toggle('selected');
+      const idx = state.earn.selectedEmotions.indexOf(choice);
+      if(idx === -1) state.earn.selectedEmotions.push(choice); else state.earn.selectedEmotions.splice(idx,1);
+      updateSituationSubmitState();
+    });
+    chipWrap.appendChild(chip);
+  });
+  $('#expressionInput').value = '';
+  updateSituationSubmitState();
+}
+function updateSituationSubmitState(){
+  const ok = state.earn.selectedEmotions.length > 0 && $('#expressionInput').value.trim().length >= 2;
+  $('#submitSituationBtn').disabled = !ok;
+}
+$('#expressionInput').addEventListener('input', updateSituationSubmitState);
+
+$('#submitSituationBtn').addEventListener('click', async () => {
+  $('#submitSituationBtn').disabled = true;
+  const card = state.earn.situation;
+  const res = await Api.situation(state.student.name, card.id, state.earn.selectedEmotions, $('#expressionInput').value.trim());
+  if(!res.ok){ toast(res.error || '처리 중 문제가 발생했어요.'); $('#submitSituationBtn').disabled = false; return; }
+  state.student.energy = res.energy;
+  $('#situationStep').classList.add('hidden');
+  $('#earnComplete').classList.remove('hidden');
+  $('#completeMsg').textContent = `${state.student.name}사원 수고했어! 오늘 수집한 에너지는 감정 몬스터가 보관할테니 걱정마!`;
+  $('#drawSpinner').classList.remove('hidden');
+  const monster = await drawMonster();
+  state.earn.drawnMonster = monster;
+  const acquired = [...new Set([...state.earn.matchedWords, ...state.earn.selectedEmotions])];
+  await Api.assignMonster(state.student.name, monster, acquired);
+  $('#drawSpinner').classList.add('hidden');
+  $('#monsterImg').src = monster.image;
+  $('#monsterName').textContent = monster.name;
+  $('#monsterTypes').innerHTML = monster.types.map(t => `<span class="type-tag">${t}</span>`).join('');
+  $('#monsterResult').classList.remove('hidden');
+});
+
+async function drawMonster(){
+  const pick = POKEMON_POOL[Math.floor(Math.random()*POKEMON_POOL.length)];
+  let image = spriteUrl(pick.id), types = pick.types;
+  try{
+    const res = await fetchWithTimeout(`https://pokeapi.co/api/v2/pokemon/${pick.id}`, {}, CONFIG.REQUEST_TIMEOUT_MS);
+    if(res.ok){
+      const data = await res.json();
+      const art = data.sprites && data.sprites.other && data.sprites.other['official-artwork'];
+      if(art && art.front_default) image = art.front_default;
+    }
+  } catch(e) { /* 타임아웃/오프라인 → 로컬 폴백 이미지 사용 */ }
+  return {id: pick.id, name: pick.name, types, image};
+}
+
+$('#earnDoneBtn').addEventListener('click', async () => {
+  await refreshState();
+  renderDashboard();
+  show('dashboard');
+});
+
+// ===================== 9. 주식회사 일지 =====================
+async function openJournal(){
+  await refreshState();
+  show('journal');
+  const blocked = state.doneToday.journal;
+  $('#journalBlocked').classList.toggle('hidden', !blocked);
+  $('#journalForm').classList.toggle('hidden', blocked);
+  if(blocked){
+    $('#journalSummary').innerHTML = `<p style="text-align:center; color:var(--ink-soft);">보관함과 대시보드에서 오늘 모은 에너지를 확인해보세요.</p>`;
+    return;
+  }
+  state.journal = {score:0, emotions:[]};
+  buildMoodRow();
+  buildCategoryList();
+  $('#journalNote').value = '';
+  updateJournalSubmitState();
+}
+
+function buildMoodRow(){
+  const moods = [{v:1,e:'😢'},{v:2,e:'😕'},{v:3,e:'😐'},{v:4,e:'🙂'},{v:5,e:'😄'}];
+  const row = $('#moodRow');
+  row.innerHTML = '';
+  moods.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'mood-btn';
+    b.textContent = m.e;
+    b.addEventListener('click', () => {
+      state.journal.score = m.v;
+      $all('.mood-btn').forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+      updateJournalSubmitState();
+    });
+    row.appendChild(b);
+  });
+}
+function buildCategoryList(){
+  const categories = [...new Set(state.emotionWords.map(w => w.category))];
+  const wrap = $('#categoryList');
+  wrap.innerHTML = '';
+  categories.forEach(cat => {
+    const block = document.createElement('div');
+    block.className = 'category-block';
+    const head = document.createElement('div');
+    head.className = 'category-head';
+    head.innerHTML = `<span>${cat}</span><span>▾</span>`;
+    const body = document.createElement('div');
+    body.className = 'category-body';
+    state.emotionWords.filter(w => w.category === cat).forEach(w => {
+      const chip = document.createElement('button');
+      chip.className = 'chip';
+      chip.textContent = w.word;
+      chip.addEventListener('click', () => {
+        chip.classList.toggle('selected');
+        const idx = state.journal.emotions.indexOf(w.word);
+        if(idx === -1) state.journal.emotions.push(w.word); else state.journal.emotions.splice(idx,1);
+        updateJournalSubmitState();
+      });
+      body.appendChild(chip);
+    });
+    head.addEventListener('click', () => body.classList.toggle('open'));
+    block.appendChild(head); block.appendChild(body);
+    wrap.appendChild(block);
+  });
+}
+function updateJournalSubmitState(){
+  const ok = state.journal.score > 0 && state.journal.emotions.length > 0;
+  $('#submitJournalBtn').disabled = !ok;
+}
+$('#journalNote').addEventListener('input', updateJournalSubmitState);
+
+$('#submitJournalBtn').addEventListener('click', async () => {
+  $('#submitJournalBtn').disabled = true;
+  const res = await Api.journal(state.student.name, state.journal.score, state.journal.emotions, $('#journalNote').value.trim());
+  if(!res.ok){ toast(res.error || '처리 중 문제가 발생했어요.'); $('#submitJournalBtn').disabled = false; return; }
+  state.student.energy = res.energy;
+  if(res.avgScore !== undefined) state.student.avgScore = res.avgScore;
+  toast('일지를 제출했어요! +200 에너지');
+  await refreshState();
+  renderDashboard();
+  show('dashboard');
+});
+
+// ===================== 10. 매점 =====================
+async function openShop(){
+  const boot = await Api.bootstrap();
+  state.shopItems = boot.ok ? boot.shopItems : LocalDB.read('shopItems', SHOP_ITEMS_DEFAULT);
+  renderShop();
+  show('shop');
+}
+function renderShop(){
+  const grid = $('#shopGrid');
+  grid.innerHTML = '';
+  const items = normalizeShopItems(state.shopItems);
+  items.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'shop-item';
+    const price = Number(item.price), stock = Number(item.stock);
+    const canBuy = stock > 0 && Number(state.student.energy) >= price;
+    el.innerHTML = `
+      <div class="emoji">${SHOP_ITEM_EMOJI[i % SHOP_ITEM_EMOJI.length]}</div>
+      <div class="name">${item.name}</div>
+      <div class="price">${price} ⚡</div>
+      <div class="stock">재고 ${stock}개</div>
+      <button class="btn ${canBuy ? '' : 'secondary'} block" ${canBuy?'':'disabled'}>교환하기</button>
+    `;
+    el.querySelector('button').addEventListener('click', async () => {
+      const res = await Api.purchase(state.student.name, item.id);
+      if(!res.ok){ toast(res.error || '교환에 실패했어요.'); return; }
+      state.student.energy = res.energy;
+      toast(`${res.productName || item.name}(으)로 교환했어요!`);
+      renderDashboard();
+      await openShop();
+    });
+    grid.appendChild(el);
+  });
+}
+function normalizeShopItems(list){
+  return (list||[]).map(i => i.name ? i : {id:i.상품ID, name:i.상품명, price:i.필요에너지, stock:i.재고수량});
+}
+
+// ===================== 11. 보관함 =====================
+async function openVault(){
+  const res = await Api.vaultMine(state.student.name);
+  state.vaultMine = res.ok ? res.vault : [];
+  renderVault();
+  show('vault');
+}
+function renderVault(){
+  const grid = $('#vaultGrid');
+  grid.innerHTML = '';
+  $('#vaultEmpty').classList.toggle('hidden', state.vaultMine.length > 0);
+  state.vaultMine.slice().reverse().forEach(rec => {
+    const el = document.createElement('div');
+    el.className = 'vault-card';
+    el.innerHTML = `
+      ${rec.진화여부==='Y' ? '<span class="evo-tag">진화완료</span>' : ''}
+      <img src="${rec.몬스터이미지}" alt="${rec.몬스터명}">
+      <div class="vname">${rec.몬스터명}</div>
+      <div class="vdate">${rec.날짜}</div>
+    `;
+    el.addEventListener('click', () => openVaultDetail(rec));
+    grid.appendChild(el);
+  });
+}
+
+function openVaultDetail(rec){
+  state.currentDetailRecord = rec;
+  $('#detailMonsterImg').src = rec.몬스터이미지;
+  $('#detailMonsterName').textContent = rec.몬스터명;
+  $('#detailMonsterDate').textContent = rec.날짜 + ' 습득';
+  const emotions = String(rec.습득한감정||'').split(',').filter(Boolean);
+  const wrap = $('#detailEmotions');
+  wrap.innerHTML = emotions.map(e => {
+    const meaning = findEmotionMeaning(e);
+    return `<div class="em-row"><div class="em-word">${e}</div>${meaning ? `<div class="em-mean">${meaning}</div>` : ''}</div>`;
+  }).join('') || '<p>습득한 감정 정보가 없어요.</p>';
+  $('#detailEvolveBtn').classList.toggle('hidden', rec.진화여부 === 'Y');
+  $('#overlayVaultDetail').classList.add('active');
+}
+$('#detailCloseBtn').addEventListener('click', () => $('#overlayVaultDetail').classList.remove('active'));
+$('#detailShareBtn').addEventListener('click', async () => {
+  const rec = state.currentDetailRecord;
+  const text = `[감정 몬스터 주식회사] ${state.student.name}사원이 "${rec.몬스터명}"을(를) 획득했어요! 습득한 감정: ${rec.습득한감정}`;
+  if(navigator.share){
+    try{ await navigator.share({text}); } catch(e){ /* 사용자가 취소 */ }
+  } else if(navigator.clipboard){
+    await navigator.clipboard.writeText(text);
+    toast('클립보드에 복사했어요!');
+  } else {
+    toast(text);
+  }
+});
+$('#detailEvolveBtn').addEventListener('click', () => {
+  $('#overlayVaultDetail').classList.remove('active');
+  $('#overlayEvolveConfirm').classList.add('active');
+});
+$('#evolveCancelBtn').addEventListener('click', () => $('#overlayEvolveConfirm').classList.remove('active'));
+$('#evolveAcceptBtn').addEventListener('click', () => {
+  $('#overlayEvolveConfirm').classList.remove('active');
+  runMeditation();
+});
+
+function runMeditation(){
+  $('#overlayMeditation').classList.add('active');
+  let sec = 30;
+  const circle = $('#breathCircle'), text = $('#breathText');
+  circle.textContent = sec;
+  const phrases = ['숨을 크게 들이쉬어요...', '천천히 내쉬어요...'];
+  let phaseIdx = 0;
+  text.textContent = phrases[0];
+  const phaseTimer = setInterval(() => { phaseIdx = (phaseIdx+1)%2; text.textContent = phrases[phaseIdx]; }, 3000);
+  const timer = setInterval(async () => {
+    sec--;
+    circle.textContent = sec;
+    if(sec <= 0){
+      clearInterval(timer); clearInterval(phaseTimer);
+      $('#overlayMeditation').classList.remove('active');
+      const rec = state.currentDetailRecord;
+      const res = await Api.evolve(state.student.name, rec.기록ID);
+      if(!res.ok){ toast(res.error || '진화에 실패했어요.'); return; }
+      state.student.energy = res.energy;
+      rec.진화여부 = 'Y';
+      $('#evolveDoneImg').src = rec.몬스터이미지;
+      $('#evolveDoneName').textContent = rec.몬스터명 + ' 진화 완료!';
+      $('#overlayEvolveDone').classList.add('active');
+      renderDashboard();
+      await openVault();
+    }
+  }, 1000);
+}
+$('#evolveDoneOkBtn').addEventListener('click', () => $('#overlayEvolveDone').classList.remove('active'));
+
+// ---- 도감 ----
+let currentTypeFilter = '전체';
+$('#myDexBtn').addEventListener('click', () => openDex('mine'));
+$('#friendDexBtn').addEventListener('click', () => openDex('all'));
+
+async function openDex(mode){
+  state.dexMode = mode;
+  currentTypeFilter = '전체';
+  $('#dexTitle').textContent = mode === 'mine' ? '📖 내가 모은 도감' : '👥 친구들이 모은 도감';
+  const res = mode === 'mine' ? await Api.vaultMine(state.student.name) : await Api.vaultAll();
+  state.dexVault = res.ok ? res.vault : [];
+  renderTypeFilters();
+  renderDexGrid();
+  show('dex');
+}
+function renderTypeFilters(){
+  const row = $('#typeFilterRow');
+  row.innerHTML = '';
+  POKEMON_TYPES_ALL.forEach(t => {
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (t===currentTypeFilter ? ' selected' : '');
+    chip.textContent = t;
+    chip.addEventListener('click', () => { currentTypeFilter = t; renderTypeFilters(); renderDexGrid(); });
+    row.appendChild(chip);
+  });
+}
+function renderDexGrid(){
+  const grid = $('#dexGrid');
+  grid.innerHTML = '';
+  const caughtMap = {};
+  (state.dexVault||[]).forEach(v => {
+    const id = Number(v.몬스터ID);
+    if(!caughtMap[id]) caughtMap[id] = {name:v.몬스터명, types:String(v.몬스터타입||'').split(',').filter(Boolean)};
+  });
+  for(let id=1; id<=151; id++){
+    const caught = caughtMap[id];
+    if(currentTypeFilter !== '전체'){
+      if(!caught) continue; // 타입을 모르는 미획득 몬스터는 특정 타입 필터에서 숨김
+      if(!caught.types.includes(currentTypeFilter)) continue;
+    }
+    const slot = document.createElement('div');
+    slot.className = 'dex-slot' + (caught ? '' : ' uncaught');
+    slot.innerHTML = `<img src="${spriteUrl(id)}" alt=""><div class="dname">${caught ? caught.name : '???'}</div>`;
+    grid.appendChild(slot);
+  }
+}
+
+// ===================== 12. 교사 관리자 모드 =====================
+let teacherPinBuffer = '';
+function buildTeacherKeypad(){
+  buildKeypad($('#teacherKeypad'), (d)=>{
+    if(teacherPinBuffer.length < 4){ teacherPinBuffer += d; renderTeacherPinDots(); }
+    if(teacherPinBuffer.length === 4) submitTeacherPin();
+  }, ()=>{ teacherPinBuffer = teacherPinBuffer.slice(0,-1); renderTeacherPinDots(); });
+}
+function renderTeacherPinDots(){
+  $all('#teacherPinDots .pin-dot').forEach((d,i) => d.classList.toggle('filled', i < teacherPinBuffer.length));
+}
+function openTeacherPinModal(){
+  teacherPinBuffer = '';
+  renderTeacherPinDots();
+  $('#teacherPinMsg').textContent = '';
+  buildTeacherKeypad();
+  $('#overlayTeacherPin').classList.add('active');
+}
+$('#teacherPinCancel').addEventListener('click', () => $('#overlayTeacherPin').classList.remove('active'));
+async function submitTeacherPin(){
+  const res = await Api.teacherAuth(teacherPinBuffer);
+  if(!res.ok){
+    $('#teacherPinMsg').textContent = res.error || 'PIN이 일치하지 않아요.';
+    teacherPinBuffer=''; renderTeacherPinDots();
+    return;
+  }
+  $('#overlayTeacherPin').classList.remove('active');
+  await openAdmin();
+}
+
+async function openAdmin(){
+  const res = await Api.students();
+  const select = $('#adminStudentSelect');
+  select.innerHTML = '';
+  (res.ok ? res.students : []).forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.name;
+    opt.textContent = `${s.name} (보유 ${s.energy}⚡)`;
+    select.appendChild(opt);
+  });
+  $('#adminDelta').value = 0;
+  $('#adminReason').value = '';
+  $('#adminMsg').textContent = '';
+  $('#adminScriptUrl').value = localStorage.getItem('emc_device_script_url') || '';
+  updateAdminConnStatus();
+  show('admin');
+}
+function updateAdminConnStatus(){
+  $('#adminConnStatus').innerHTML = isConnected()
+    ? '<span class="badge on">🟢 현재 이 기기는 스프레드시트에 연동되어 있어요</span>'
+    : '<span class="badge off">🟡 현재 이 기기는 미리보기 데모 모드예요</span>';
+}
+$('#stepMinus').addEventListener('click', () => { $('#adminDelta').value = Number($('#adminDelta').value||0) - 10; });
+$('#stepPlus').addEventListener('click', () => { $('#adminDelta').value = Number($('#adminDelta').value||0) + 10; });
+$('#adminApplyBtn').addEventListener('click', async () => {
+  const name = $('#adminStudentSelect').value;
+  const delta = Number($('#adminDelta').value||0);
+  const reason = $('#adminReason').value.trim();
+  if(!name){ $('#adminMsg').textContent = '학생을 선택해주세요.'; return; }
+  if(!delta){ $('#adminMsg').textContent = '증감할 에너지를 입력해주세요.'; return; }
+  const res = await Api.teacherAdjust(teacherPinBuffer, name, delta, reason);
+  if(!res.ok){ $('#adminMsg').textContent = res.error || '처리에 실패했어요.'; return; }
+  $('#adminMsg').style.color = 'var(--secondary)';
+  $('#adminMsg').textContent = `${name} 학생의 에너지가 ${res.energy}(으)로 반영되었어요.`;
+  if(state.student && state.student.name === name){ state.student.energy = res.energy; }
+  await openAdmin();
+});
+$('#adminSaveUrlBtn').addEventListener('click', () => {
+  const url = $('#adminScriptUrl').value.trim();
+  if(url) localStorage.setItem('emc_device_script_url', url);
+  else localStorage.removeItem('emc_device_script_url');
+  updateAdminConnStatus();
+  refreshConnBadge();
+  toast('이 기기에 저장했어요.');
+});
+
+// ===================== 13. 초기화 =====================
+function init(){
+  applyMikeImage();
+  refreshConnBadge();
+  const saved = localStorage.getItem('emc_current_student');
+  if(saved){
+    Api.state(saved).then(async res => {
+      if(res.ok){
+        await enterApp(res.student, false);
+        return;
+      }
+      show('login');
+    }).catch(()=> show('login'));
+  } else {
+    show('login');
+  }
+}
+init();
+</script>
+</body>
+</html>
