@@ -155,17 +155,39 @@ img{max-width:100%; display:block;}
 .checkin-banner-arrow{font-size:22px; opacity:.9;}
 
 .zone-grid{display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin: 16px 0;}
+/* 저시력/색약 접근성: 색상만이 아니라 대형 표정 이모지 + 한 단어 라벨을 함께 표시, 터치 영역 최소 80dp 이상 */
 .zone-btn{
-  border-radius: var(--radius-md); padding: 20px 10px; display:flex; flex-direction:column; align-items:center; gap:8px;
-  color:#fff; font-weight:800; box-shadow: var(--shadow-sm); text-align:center; font-size:14px; line-height:1.4;
+  min-height: 96px; border-radius: var(--radius-md); padding: 14px 10px; display:flex; flex-direction:column; align-items:center; gap:4px;
+  color:#fff; font-weight:800; box-shadow: var(--shadow-sm); text-align:center; font-size:14px; line-height:1.35;
 }
 .zone-btn:active{transform: scale(.95);}
-.zone-btn .zone-dot{width:34px; height:34px; border-radius:50%; background: rgba(255,255,255,.35); border:3px solid rgba(255,255,255,.7);}
+.zone-btn .zone-face{font-size:40px; line-height:1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.15));}
+.zone-btn .zone-label{font-size:17px; font-family: var(--font-title);}
+.zone-btn .zone-sub{font-size:12px; font-weight:700; opacity:.95;}
 .zone-btn.zone-green{background: var(--zone-green);}
 .zone-btn.zone-yellow{background: var(--zone-yellow); color:#7a5c00;}
-.zone-btn.zone-yellow .zone-dot{border-color: rgba(122,92,0,.5); background: rgba(122,92,0,.15);}
 .zone-btn.zone-red{background: var(--zone-red);}
 .zone-btn.zone-blue{background: var(--zone-blue);}
+
+/* ---------- 🚨 SOS 도움 요청 (빨강 구역 선택 시 상시 노출) ---------- */
+.sos-choice-row{display:flex; flex-direction:column; gap:12px; margin:18px 0;}
+.sos-choice-btn{padding:18px; border-radius: var(--radius-md); font-size:16px; font-weight:800; text-align:center; border:none;}
+.sos-choice-yes{background: var(--zone-red); color:#fff; box-shadow: var(--shadow);}
+.sos-choice-no{background:#fff; border:2px solid var(--card-line); color:var(--ink);}
+.sos-choice-yes:active, .sos-choice-no:active{transform: scale(.97);}
+.sos-fixed-bar{position:sticky; bottom:0; left:0; right:0; margin: 16px -4px -4px; padding-top:10px; display:flex; justify-content:center;}
+.sos-btn{
+  width:100%; max-width:340px; padding:15px 18px; border-radius:999px; border:none; cursor:pointer;
+  background: var(--zone-red); color:#fff; font-family: var(--font-title); font-size:15px;
+  display:flex; align-items:center; justify-content:center; gap:8px; box-shadow: 0 8px 22px rgba(255,107,107,.45);
+  animation: sosPulse 1.6s ease-in-out infinite;
+}
+@keyframes sosPulse{0%,100%{transform:scale(1);} 50%{transform:scale(1.035);}}
+.sos-btn:active{animation:none; transform:scale(.96);}
+.sos-sent-badge{
+  margin: 10px auto 0; text-align:center; font-size:13px; font-weight:800; color:#c0392b;
+  background:#ffe8e8; border-radius:999px; padding:9px 16px; display:block; max-width:300px;
+}
 
 .strategy-list{display:flex; flex-direction:column; gap:10px; margin: 14px 0;}
 .strategy-card{
@@ -175,35 +197,57 @@ img{max-width:100%; display:block;}
 .strategy-card .s-icon{font-size:26px; flex-shrink:0;}
 .strategy-card:active{border-color: var(--primary); background:#eef1ff; transform: scale(.98);}
 
-/* ---- 체크인 마음 다스리기 미니 활동 ---- */
+/* ---- 감정 다스리기 도구 3종 (PRD v2.0 §3.2) ---- */
+/* 도구 1: 10초 세기 — 몬스터 애니메이션 카운트다운 (10→1, 음성 가이드 포함) */
+.count10-monster{font-size:68px; text-align:center; margin: 14px 0 6px; animation: monsterBounce 1s ease-in-out infinite;}
+@keyframes monsterBounce{0%,100%{transform:translateY(0) scale(1);} 50%{transform:translateY(-10px) scale(1.06);}}
+.count10-number{font-family: var(--font-num); font-size:64px; font-weight:900; text-align:center; color: var(--primary-dark); min-height:70px;}
+
+/* 도구 2: 심호흡하기 — 마시기 4초 → 멈추기 2초 → 내쉬기 4초, 3회 반복 */
 .breath-circle{
   width:140px; height:140px; margin: 20px auto 14px; border-radius:50%;
   background: radial-gradient(circle, #a29bfe, var(--primary));
-  animation: breathe 8s ease-in-out infinite; box-shadow: var(--shadow);
+  animation: breathe42 10s ease-in-out infinite; box-shadow: var(--shadow);
 }
-@keyframes breathe{0%,100%{transform:scale(.7);} 50%{transform:scale(1.15);}}
+@keyframes breathe42{0%{transform:scale(.7);} 40%{transform:scale(1.15);} 60%{transform:scale(1.15);} 100%{transform:scale(.7);}}
 .breath-text{font-size:16px; font-weight:700; color: var(--primary-dark); min-height:24px;}
 .breath-count{font-size:13px; color: var(--ink-soft); margin-top:4px;}
 
-.count-tap-circle{
-  width:150px; height:150px; margin: 18px auto; border-radius:50%; display:block;
-  background: radial-gradient(circle, var(--accent), var(--accent-dark));
-  color:#fff; font-family: var(--font-num); font-size:56px; font-weight:900;
-  box-shadow: var(--shadow); border:none; transition: transform .1s ease;
-}
-.count-tap-circle:active{transform: scale(.92);}
-.count-tap-circle.pop{animation: countPop .25s ease;}
-@keyframes countPop{0%{transform:scale(1.25);} 100%{transform:scale(1);}}
-
-.scribble-canvas{
-  width:100%; max-width:280px; height:220px; margin: 10px auto 0; border-radius: var(--radius-md);
-  background:#fff; border:2px solid var(--card-line); touch-action:none; display:block;
-}
+/* 도구 3: 긍정 카드 뒤집기 — 3장 중 1장 선택 시 뒤집히며 응원 메시지 출력 */
+.cards-row{display:flex; justify-content:center; gap:14px; margin:18px 0 6px;}
+.flip-card{width:82px; height:112px; perspective:600px; cursor:pointer;}
+.flip-card-inner{position:relative; width:100%; height:100%; transition: transform .5s; transform-style:preserve-3d;}
+.flip-card.flipped .flip-card-inner{transform: rotateY(180deg);}
+.flip-card-face{position:absolute; inset:0; border-radius:14px; display:flex; align-items:center; justify-content:center; backface-visibility:hidden; box-shadow: var(--shadow-sm);}
+.flip-card-front{background: linear-gradient(135deg, var(--primary), var(--primary-dark)); font-size:32px;}
+.flip-card-back{background:#fff; border:2px solid var(--card-line); transform: rotateY(180deg); font-size:30px; padding:6px; text-align:center;}
+.cards-message{text-align:center; font-size:16px; font-weight:800; color: var(--primary-dark); min-height:46px; margin-top:8px; padding:0 8px;}
 
 .checkin-timeline{display:flex; gap:8px; overflow-x:auto; padding: 8px 2px; -webkit-overflow-scrolling:touch;}
 .checkin-dot-wrap{flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:4px;}
 .checkin-dot{width:22px; height:22px; border-radius:50%; box-shadow: var(--shadow-sm);}
 .checkin-dot-time{font-size:10px; color: var(--ink-soft); font-family: var(--font-num);}
+
+/* ---- 교사용: 오늘의 감정 체크인 현황 (전체 학생, 위기 학생 자동 강조) ---- */
+.crisis-list{display:flex; flex-direction:column; gap:10px; margin: 10px 0;}
+.crisis-row{border-radius: var(--radius-md); padding:12px 14px; background:#fff; border:2px solid var(--card-line); transition: box-shadow .2s ease;}
+.crisis-row .crisis-name{font-weight:800; font-size:14px; margin-bottom:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.crisis-row .crisis-dots{display:flex; flex-wrap:wrap; gap:6px; font-size:12px;}
+.crisis-row .crisis-dot{display:inline-flex; align-items:center; gap:4px; background:#f5f6fb; border-radius:999px; padding:4px 8px; font-family: var(--font-num);}
+.crisis-row.is-crisis{border-color:#ff6b6b; background:#fff5f5; animation: crisisBlink 1.4s ease-in-out infinite;}
+@keyframes crisisBlink{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.55);} 50%{box-shadow:0 0 0 6px rgba(255,107,107,0);}}
+.crisis-row .crisis-tag{color:#e74c3c; font-weight:800; font-size:12px; background:#ffe3e3; padding:2px 8px; border-radius:999px;}
+
+/* ---- 몬스터 진화 (매점 진화의 돌) ---- */
+.evo-badge{display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:6px 12px; border-radius:999px; background: rgba(255,255,255,.28); font-size:12px; font-weight:700;}
+.evo-badge .evo-emoji{font-size:18px;}
+.evo-shop-card{background: linear-gradient(135deg, #fff7e6, #ffe8cf); border:2px solid #ffd28a; border-radius: var(--radius-md); padding:16px; margin-bottom:18px; text-align:center;}
+.evo-shop-title{font-family: var(--font-title); font-size:16px; color:#a5651c; margin-bottom:4px;}
+.evo-shop-stage-row{display:flex; align-items:center; justify-content:center; gap:14px; margin:10px 0;}
+.evo-shop-emoji{font-size:42px;}
+.evo-shop-arrow{font-size:22px; color:#c98a2c;}
+.evo-shop-bonus{font-size:12px; color:#a5651c; font-weight:700; margin-top:2px;}
+.evo-shop-max{font-size:13px; color:#a5651c; font-weight:700; padding:8px 0;}
 
 /* ---------- 로그인 ---------- */
 .login-wrap{display:flex; flex-direction:column; align-items:center; padding-top: 8px;}
@@ -432,6 +476,7 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
           <div class="battery-num num-font" id="batteryNum">0</div>
         </div>
         <div class="id-sub" id="idSub">감정평균점수 -</div>
+        <div class="evo-badge" id="evoBadge"><span class="evo-emoji">🥚</span><span id="evoBadgeText">몬스터 알</span></div>
       </div>
     </div>
     <button class="checkin-banner" id="checkinBannerBtn">
@@ -544,6 +589,8 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
       <h2>감정 에너지 매점</h2>
       <span style="width:60px"></span>
     </div>
+    <div class="evo-shop-card" id="evoShopCard"></div>
+    <h3 style="margin:4px 2px 8px;">실물 보상 상품</h3>
     <div class="shop-grid" id="shopGrid"></div>
   </section>
 
@@ -582,7 +629,12 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
       <span style="width:60px"></span>
     </div>
     <div class="card admin-form">
-      <h3 style="margin-top:0;">학생 에너지 수동 관리</h3>
+      <h3 style="margin-top:0;">🚨 오늘의 감정 체크인 현황</h3>
+      <p style="font-size:13px; color:var(--ink-soft); margin-top:-6px;">학생별 오늘 체크인 기록을 시간순으로 보여줘요. 빨강 구역 2회 이상이거나 SOS 도움 요청이 있으면 맨 위에 고정되고 붉게 깜빡여요. 20초마다 자동으로 새로고침돼요.</p>
+      <div class="crisis-list" id="adminCrisisList"></div>
+
+      <div class="admin-divider"></div>
+      <h3>학생 에너지 수동 관리</h3>
       <label>학생 선택</label>
       <select id="adminStudentSelect"></select>
       <label>에너지 증감</label>
@@ -595,11 +647,6 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
       <input type="text" id="adminReason" placeholder="예) 친구를 도와줘서">
       <button class="btn block" id="adminApplyBtn" style="margin-top:18px;">적용하기</button>
       <div id="adminMsg" style="text-align:center; margin-top:10px; font-size:14px;"></div>
-
-      <div class="admin-divider"></div>
-      <h3>오늘의 감정 체크인 타임라인</h3>
-      <p style="font-size:13px; color:var(--ink-soft); margin-top:-6px;">선택한 학생이 오늘 몇 시에 어떤 구역(색상)으로 체크인했는지 시간순으로 보여줘요. 특정 시간대부터 빨강/파랑이 계속되면 관심이 필요할 수 있어요.</p>
-      <div class="checkin-timeline" id="adminCheckinTimeline"></div>
 
       <div class="admin-divider"></div>
       <h3>구글 스프레드시트 연동 설정</h3>
@@ -626,51 +673,64 @@ textarea.journal-note{width:100%; min-height:100px; border-radius:14px; border:2
 
 <div class="overlay" id="overlayCheckin">
   <div class="modal">
-    <!-- STEP 1: 색상(구역) 선택 -->
+    <!-- STEP 1: 색상(구역) 선택 — 1-Tap, 표정 이모지 + 한 단어 라벨 -->
     <div id="checkinStepColor">
       <h3>지금 기분이 어때? 🧭</h3>
-      <p>마음에 가장 가까운 색을 하나 눌러봐!</p>
+      <p>마음에 가장 가까운 걸 하나 눌러봐!</p>
       <div class="zone-grid" id="checkinZoneGrid"></div>
       <button class="btn ghost" id="checkinCancelBtn1">닫기</button>
     </div>
-    <!-- STEP 2: (초록 제외) 마음 다스리기 방법 고르기 -->
+    <!-- STEP 1-S: 🚨 빨강 구역 선택 시 SOS 확인 -->
+    <div id="checkinStepSos" class="hidden" style="text-align:center;">
+      <div style="font-size:44px;">😡</div>
+      <h3>많이 힘들구나...</h3>
+      <p>선생님한테 알려줄까?</p>
+      <div class="sos-choice-row">
+        <button class="sos-choice-btn sos-choice-yes" id="sosYesBtn">🙋 네, 선생님께 알려주세요!</button>
+        <button class="sos-choice-btn sos-choice-no" id="sosNoBtn">아니요, 제가 먼저 해볼래요</button>
+      </div>
+    </div>
+    <!-- STEP 2: (초록 제외) 마음 다스리기 도구 3종 고르기 -->
     <div id="checkinStepExercise" class="hidden">
       <h3>마음을 다스려볼까? 💛</h3>
       <p>하고 싶은 방법을 하나 눌러봐!</p>
       <div class="strategy-list" id="checkinExerciseList"></div>
       <button class="btn ghost" id="checkinCancelBtn2">닫기</button>
+      <div class="sos-fixed-bar hidden" id="sosBarExercise"></div>
     </div>
-    <!-- STEP 3-A: 숨 크게 쉬기 -->
+    <!-- STEP 3-A: ⏱️ 10초 세기 (몬스터 애니메이션 카운트다운 + 음성 가이드) -->
+    <div id="checkinExerciseCount10" class="hidden" style="text-align:center;">
+      <h3>10초 세기 ⏱️</h3>
+      <div class="count10-monster" id="count10Monster">👹</div>
+      <div class="count10-number" id="count10Number">10</div>
+      <button class="btn ghost" id="count10BackBtn">그만할래요</button>
+      <div class="sos-fixed-bar hidden" id="sosBarCount10"></div>
+    </div>
+    <!-- STEP 3-B: 🌬️ 심호흡하기 (마시기 4초 → 멈추기 2초 → 내쉬기 4초, 3회) -->
     <div id="checkinExerciseBreathe" class="hidden" style="text-align:center;">
-      <h3>숨 크게 쉬기 🌬️</h3>
+      <h3>심호흡하기 🌬️</h3>
       <div class="breath-circle" id="checkinBreathCircle"></div>
       <div class="breath-text" id="checkinBreathText">숨을 크게 들이쉬어요...</div>
       <div class="breath-count" id="checkinBreathCount">1 / 3번째 숨</div>
       <button class="btn ghost" id="checkinBreatheBackBtn">그만할래요</button>
+      <div class="sos-fixed-bar hidden" id="sosBarBreathe"></div>
     </div>
-    <!-- STEP 3-B: 열까지 세어보기 -->
-    <div id="checkinExerciseCount" class="hidden" style="text-align:center;">
-      <h3>열까지 세어보기 🔢</h3>
-      <p>숫자를 눌러서 하나씩 세어봐!</p>
-      <button type="button" class="count-tap-circle" id="checkinCountCircle">0</button>
-      <button class="btn ghost" id="checkinCountBackBtn">그만할래요</button>
-    </div>
-    <!-- STEP 3-C: 마음 낙서장 -->
-    <div id="checkinExerciseScribble" class="hidden" style="text-align:center;">
-      <h3>마음 낙서장 🎨</h3>
-      <p>손가락으로 마음대로 그려봐!</p>
-      <canvas id="checkinScribbleCanvas" class="scribble-canvas" width="280" height="220"></canvas>
-      <div class="btn-row" style="justify-content:center; margin-top:10px;">
-        <button class="btn secondary" id="checkinScribbleClearBtn">지우기</button>
-        <button class="btn" id="checkinScribbleDoneBtn">다 했어요</button>
-      </div>
-      <button class="btn ghost" id="checkinScribbleBackBtn">그만할래요</button>
+    <!-- STEP 3-C: 🃏 긍정 카드 뒤집기 -->
+    <div id="checkinExerciseCards" class="hidden" style="text-align:center;">
+      <h3>긍정 카드 뒤집기 🃏</h3>
+      <p>카드를 한 장 골라봐!</p>
+      <div class="cards-row" id="cardsRow"></div>
+      <div class="cards-message" id="cardsMessage"></div>
+      <button class="btn block hidden" id="cardsDoneBtn">다 했어요</button>
+      <button class="btn ghost" id="cardsBackBtn">그만할래요</button>
+      <div class="sos-fixed-bar hidden" id="sosBarCards"></div>
     </div>
     <!-- STEP 4: 완료 -->
     <div id="checkinStepDone" class="hidden" style="text-align:center;">
       <div style="font-size:44px;">🙌</div>
       <h3>체크인 완료! 잘했어</h3>
-      <p id="checkinDoneMsg">에너지 +20을 받았어요!</p>
+      <p id="checkinDoneMsg">에너지 +5를 받았어요!</p>
+      <div class="sos-sent-badge hidden" id="sosSentBadgeDone">🚨 선생님께 알려드렸어요!</div>
       <button class="btn block" id="checkinDoneOkBtn">확인</button>
     </div>
   </div>
@@ -766,6 +826,12 @@ const CONFIG = {
   REQUEST_TIMEOUT_MS: 5000,
   DEMO_TEACHER_PIN: '0000'
 };
+
+// 감정 체크인 보상 정책 (PRD v2.0 §3.2) — 도구 이용은 상시 무제한, 에너지 지급은 1시간당 1회
+const CHECKIN_REWARD = 5;
+const CHECKIN_COOLDOWN_MS = 60 * 60 * 1000;
+// 교사 위기 학생 자동 강조 기준 (PRD v2.0 §4.1) — 오늘 빨강 구역 N회 이상 또는 미해결 SOS 존재 시
+const CRISIS_RED_COUNT_THRESHOLD = 2;
 
 // ===================== 1. 내장 데이터 =====================
 
@@ -1012,21 +1078,50 @@ function spriteUrl(id){
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
 }
 
-// 감정 체크인 — Zones of Regulation 방식 4색 구역 + 조절 전략
+// 감정 체크인 — Zones of Regulation 방식 4색 구역
+// v2.0: 저시력/색약 학생을 위해 색상만이 아니라 대형 표정 이모지 + 한 단어 라벨을 항상 함께 표시.
 const CHECKIN_ZONES = [
-  { key:'green', cssClass:'zone-green', dotColor:'#00b894', label:'🟢 초록', sub:'평온·좋음' },
-  { key:'yellow', cssClass:'zone-yellow', dotColor:'#fdcb6e', label:'🟡 노랑', sub:'들뜸·짜증·긴장' },
-  { key:'red', cssClass:'zone-red', dotColor:'#ff6b6b', label:'🔴 빨강', sub:'화남·감당 안 됨' },
-  { key:'blue', cssClass:'zone-blue', dotColor:'#4a69bd', label:'🔵 파랑', sub:'무기력·슬픔·졸림' }
+  { key:'blue', cssClass:'zone-blue', dotColor:'#4a69bd', face:'😢', label:'파랑', sub:'슬퍼요 · 피곤해요', state:'차분히 가라앉음' },
+  { key:'green', cssClass:'zone-green', dotColor:'#00b894', face:'😊', label:'초록', sub:'좋아요 · 편해요', state:'편안하고 안정됨' },
+  { key:'yellow', cssClass:'zone-yellow', dotColor:'#fdcb6e', face:'😬', label:'노랑', sub:'불안해요 · 들떠요', state:'조절이 필요해요' },
+  { key:'red', cssClass:'zone-red', dotColor:'#ff6b6b', face:'😡', label:'빨강', sub:'화나요 · 도와줘요', state:'위기 · 과활성화' }
 ];
 function findZone(key){ return CHECKIN_ZONES.find(z => z.key === key); }
 
-// 초록(평온)을 제외한 모든 구역에서 공통으로 제시하는 마음 다스리기 활동 (모두 웹에서 직접 체험 가능)
+// 🚨 SOS 위기 구역 — 이 구역을 선택하면 "선생님한테 알려줄까?"가 상시 노출됨
+const CRISIS_ZONE_KEY = 'red';
+
+// 감정 다스리기 도구 3종 (PRD v2.0 지정) — 초록(평온)을 제외한 모든 구역에서 제시.
+// 도구는 상시·무제한 이용 가능하지만, 에너지는 1시간당 1회만 지급(쿨다운).
 const CHECKIN_EXERCISES = [
-  { key:'breathe', icon:'🌬️', text:'숨 크게 쉬기' },
-  { key:'count', icon:'🔢', text:'열까지 세어보기' },
-  { key:'scribble', icon:'🎨', text:'마음 낙서장' }
+  { key:'count10', icon:'⏱️', text:'10초 세기' },
+  { key:'breathe42', icon:'🌬️', text:'심호흡하기' },
+  { key:'cards', icon:'🃏', text:'긍정 카드 뒤집기' }
 ];
+
+// 긍정 카드 뒤집기 응원 메시지 풀
+const POSITIVE_CARD_MESSAGES = [
+  '천천히 해도 괜찮아!',
+  '너는 지금도 충분히 잘하고 있어!',
+  '숨 한 번 쉬고, 다시 해보자!',
+  '실수해도 괜찮아, 다음엔 더 잘할 거야!',
+  '너의 마음을 알아주는 사람이 꼭 있어!',
+  '지금 이 순간을 잘 견디고 있어, 정말 대단해!',
+  '너는 혼자가 아니야!',
+  '작은 한 걸음도 멋진 걸음이야!'
+];
+
+// 몬스터 진화 단계 (0~5단계, PRD v2.0 §3.3) — 매점에서 '진화의 돌' 구매 시 즉시 진화 + 일일 활동 에너지 배율 증가
+const EVOLUTION_STAGES = [
+  { stage:0, name:'몬스터 알',     emoji:'🥚',     bonusPct:0,   stoneName:null,           stoneCost:0 },
+  { stage:1, name:'아기 몬스터',   emoji:'🐣',     bonusPct:20,  stoneName:'1단계 진화의 돌', stoneCost:400 },
+  { stage:2, name:'주니어 몬스터', emoji:'🐲',     bonusPct:40,  stoneName:'2단계 진화의 돌', stoneCost:800 },
+  { stage:3, name:'시니어 몬스터', emoji:'🐉',     bonusPct:60,  stoneName:'3단계 진화의 돌', stoneCost:1400 },
+  { stage:4, name:'베테랑 몬스터', emoji:'🔥🐉',   bonusPct:80,  stoneName:'4단계 진화의 돌', stoneCost:2200 },
+  { stage:5, name:'최종 몬스터',   emoji:'👑🐉',   bonusPct:100, stoneName:'5단계 진화의 돌', stoneCost:3200 }
+];
+function evolutionOf(stage){ return EVOLUTION_STAGES[Math.max(0, Math.min(5, Number(stage)||0))]; }
+function energyMultiplier(stage){ return 1 + (evolutionOf(stage).bonusPct/100); }
 
 // ===================== 2. 로컬 저장(데모 모드) =====================
 const LS_PREFIX = 'emc_';
@@ -1101,14 +1196,14 @@ const Demo = {
     let student = students.find(s => s.학생이름 === name);
     let isNew = false;
     if(!student){
-      student = {학생이름:name, PIN:pin, 보유에너지:0, 감정평균점수:0};
+      student = {학생이름:name, PIN:pin, 보유에너지:0, 감정평균점수:0, 진화단계:0};
       students.push(student);
       this.saveStudents(students);
       isNew = true;
     } else if(String(student.PIN) !== pin){
       return {ok:false, error:'PIN이 일치하지 않아요. 다시 확인해주세요.'};
     }
-    return {ok:true, isNew, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수}};
+    return {ok:true, isNew, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수, evolutionStage:student.진화단계||0}};
   },
   state(name){
     const student = this.getStudent(name);
@@ -1121,7 +1216,7 @@ const Demo = {
       const rec = LocalDB.read('vault', []).find(v => v.기록ID === student.대표몬스터기록ID && v.학생 === name);
       if(rec) avatar = {recordId: rec.기록ID, image: rec.몬스터이미지, name: rec.몬스터명};
     }
-    return {ok:true, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수},
+    return {ok:true, student:{name:student.학생이름, energy:student.보유에너지, avgScore:student.감정평균점수, evolutionStage:student.진화단계||0},
       doneToday:{matching:done('카드매칭'), situation:done('상황표현'), journal:done('주식회사일지')}, avatar};
   },
   adjustEnergy(name, activity, gained, used){
@@ -1143,16 +1238,20 @@ const Demo = {
   },
   matching(name){
     if(this.hasActivityToday(name,'카드매칭')) return {ok:false, error:'오늘은 이미 카드 매칭을 완료했어요!'};
-    const energy = this.adjustEnergy(name,'카드매칭',200,0);
-    return {ok:true, gained:200, energy};
+    const student = this.getStudent(name);
+    const gained = Math.round(200 * energyMultiplier(student && student.진화단계));
+    const energy = this.adjustEnergy(name,'카드매칭',gained,0);
+    return {ok:true, gained, energy};
   },
   situation(name, situationId, emotions, expression){
     if(this.hasActivityToday(name,'상황표현')) return {ok:false, error:'오늘은 이미 상황 감정표현을 완료했어요!'};
+    const student = this.getStudent(name);
+    const gained = Math.round(300 * energyMultiplier(student && student.진화단계));
     const recs = LocalDB.read('situationRecords', []);
-    recs.push({기록ID:genId('sit'), 학생:name, 날짜:todayStr(), 상황ID:situationId, 선택한감정:(emotions||[]).join(','), 작성한표현방법:expression||'', 획득에너지:300});
+    recs.push({기록ID:genId('sit'), 학생:name, 날짜:todayStr(), 상황ID:situationId, 선택한감정:(emotions||[]).join(','), 작성한표현방법:expression||'', 획득에너지:gained});
     LocalDB.write('situationRecords', recs);
-    const energy = this.adjustEnergy(name,'상황표현',300,0);
-    return {ok:true, gained:300, energy};
+    const energy = this.adjustEnergy(name,'상황표현',gained,0);
+    return {ok:true, gained, energy};
   },
   assignMonster(name, monster, emotions){
     const recordId = genId('mon');
@@ -1163,15 +1262,17 @@ const Demo = {
   },
   journal(name, score, emotions, note){
     if(this.hasActivityToday(name,'주식회사일지')) return {ok:false, error:'오늘은 이미 주식회사 일지를 작성했어요!'};
+    const student = this.getStudent(name);
+    const gained = Math.round(200 * energyMultiplier(student && student.진화단계));
     const j = LocalDB.read('journal', []);
-    j.push({기록ID:genId('jrn'), 학생:name, 날짜:todayStr(), ['5점척도점수']:score, 선택한감정어휘:(emotions||[]).join(','), 학교생활일지:note||'', 획득에너지:200});
+    j.push({기록ID:genId('jrn'), 학생:name, 날짜:todayStr(), ['5점척도점수']:score, 선택한감정어휘:(emotions||[]).join(','), 학교생활일지:note||'', 획득에너지:gained});
     LocalDB.write('journal', j);
-    const energy = this.adjustEnergy(name,'주식회사일지',200,0);
+    const energy = this.adjustEnergy(name,'주식회사일지',gained,0);
     const mine = j.filter(r => r.학생===name);
     const avg = Math.round((mine.reduce((a,r)=>a+(Number(r['5점척도점수'])||0),0)/mine.length)*10)/10;
     const students = LocalDB.read('students', []);
     const s = students.find(x=>x.학생이름===name); if(s){ s.감정평균점수 = avg; this.saveStudents(students); }
-    return {ok:true, gained:200, energy, avgScore:avg};
+    return {ok:true, gained, energy, avgScore:avg};
   },
   purchase(name, productId){
     const items = LocalDB.read('shopItems', []);
@@ -1188,6 +1289,23 @@ const Demo = {
     purchases.push({구매ID:genId('buy'), 학생:name, 날짜:todayStr(), 상품명:item.상품명, 차감에너지:item.필요에너지});
     LocalDB.write('purchases', purchases);
     return {ok:true, energy, productName:item.상품명};
+  },
+  /** 진화의 돌 구매 — 구매 즉시 몬스터 진화 + 일일 활동 에너지 배율 증가 (PRD v2.0 §3.3) */
+  buyStone(name){
+    const student = this.getStudent(name);
+    if(!student) return {ok:false, error:'학생을 찾을 수 없습니다.'};
+    const curStage = Number(student.진화단계)||0;
+    if(curStage >= 5) return {ok:false, error:'이미 최종 몬스터예요! 더 이상 진화할 수 없어요.'};
+    const next = evolutionOf(curStage + 1);
+    if(Number(student.보유에너지) < next.stoneCost) return {ok:false, error:'에너지가 부족해요.'};
+    const energy = this.adjustEnergy(name, '진화의돌구매:'+next.stoneName, 0, next.stoneCost);
+    const students = LocalDB.read('students', []);
+    const s = students.find(x=>x.학생이름===name);
+    if(s){ s.진화단계 = curStage + 1; this.saveStudents(students); }
+    const purchases = LocalDB.read('purchases', []);
+    purchases.push({구매ID:genId('buy'), 학생:name, 날짜:todayStr(), 상품명:next.stoneName, 차감에너지:next.stoneCost});
+    LocalDB.write('purchases', purchases);
+    return {ok:true, energy, stage:curStage+1, evolution:next};
   },
   evolve(name, recordId, monster, sentences){
     const vault = LocalDB.read('vault', []);
@@ -1222,7 +1340,7 @@ const Demo = {
   },
   vaultMine(name){ return {ok:true, vault: LocalDB.read('vault', []).filter(v=>v.학생===name)}; },
   vaultAll(){ return {ok:true, vault: LocalDB.read('vault', [])}; },
-  students(){ return {ok:true, students: LocalDB.read('students', []).map(s=>({name:s.학생이름, energy:s.보유에너지, avgScore:s.감정평균점수}))}; },
+  students(){ return {ok:true, students: LocalDB.read('students', []).map(s=>({name:s.학생이름, energy:s.보유에너지, avgScore:s.감정평균점수, evolutionStage:s.진화단계||0}))}; },
   teacherAuth(pin){
     const settings = LocalDB.read('settings', {TEACHER_PIN: CONFIG.DEMO_TEACHER_PIN});
     if(String(pin) === String(settings.TEACHER_PIN)) return {ok:true};
@@ -1236,12 +1354,41 @@ const Demo = {
     const energy = d >= 0 ? this.adjustEnergy(name, activity, d, 0) : this.adjustEnergy(name, activity, 0, -d);
     return {ok:true, energy};
   },
-  checkin(name, color, strategy){
+  /**
+   * 감정 체크인 기록 — 도구 이용은 상시·무제한이지만 에너지는 1시간당 1회만 지급(쿨다운).
+   * sos=true면 이 기록에 도움요청(Y) 표시가 남음 (실제 SOS 알림 전송은 별도 sos() 호출에서 즉시 처리).
+   */
+  checkin(name, color, tool, sos){
+    const student = this.getStudent(name);
+    if(!student) return {ok:false, error:'학생을 찾을 수 없습니다.'};
+    const cooldowns = LocalDB.read('checkinCooldown', {});
+    const now = Date.now();
+    const last = cooldowns[name] || 0;
+    const offCooldown = (now - last) >= CHECKIN_COOLDOWN_MS;
+    const gained = offCooldown ? Math.round(CHECKIN_REWARD * energyMultiplier(student.진화단계)) : 0;
+    if(offCooldown){ cooldowns[name] = now; LocalDB.write('checkinCooldown', cooldowns); }
+    const zone = findZone(color);
     const records = LocalDB.read('checkins', []);
-    records.push({기록ID:genId('chk'), 학생:name, 날짜:todayStr(), 시간:nowTimeStr(), 색상:color, 선택전략:strategy, 획득에너지:20});
+    records.push({
+      기록ID:genId('chk'), 학생:name, 날짜:todayStr(), 시간:nowTimeStr(),
+      색상:color, 이모지: zone ? zone.face : '', 사용도구: tool || '-',
+      도움요청: sos ? 'Y' : 'N', 획득에너지: gained
+    });
     LocalDB.write('checkins', records);
-    const energy = this.adjustEnergy(name, '감정체크인', 20, 0);
-    return {ok:true, gained:20, energy};
+    const energy = this.adjustEnergy(name, '감정체크인', gained, 0);
+    return {ok:true, gained, energy};
+  },
+  /** 🚨 SOS 도움 요청 — 즉시 기록 + 교사 관리자 모드 실시간 경고용 (에너지 지급 없음) */
+  sos(name, color){
+    const zone = findZone(color);
+    const records = LocalDB.read('checkins', []);
+    records.push({
+      기록ID:genId('sos'), 학생:name, 날짜:todayStr(), 시간:nowTimeStr(),
+      색상:color, 이모지: zone ? zone.face : '😡', 사용도구:'🚨 SOS 요청',
+      도움요청:'Y', 획득에너지:0
+    });
+    LocalDB.write('checkins', records);
+    return {ok:true};
   },
   checkinToday(name){
     const today = todayStr();
@@ -1309,6 +1456,13 @@ const Api = {
     }
     return Demo.purchase(name, productId);
   },
+  async buyStone(name){
+    if(isConnected()){
+      try{ return await remotePost('buyStone', {name}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.buyStone(name);
+  },
   async evolve(name, recordId, monster, sentences){
     if(isConnected()){
       try{ return await remotePost('evolve', {name, recordId, monster, sentences}); }
@@ -1358,12 +1512,19 @@ const Api = {
     }
     return Demo.teacherAdjust(teacherPin, name, delta, reason);
   },
-  async checkin(name, color, strategy){
+  async checkin(name, color, tool, sos){
     if(isConnected()){
-      try{ return await remotePost('checkin', {name, color, strategy}); }
+      try{ return await remotePost('checkin', {name, color, tool, sos}); }
       catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
     }
-    return Demo.checkin(name, color, strategy);
+    return Demo.checkin(name, color, tool, sos);
+  },
+  async sos(name, color){
+    if(isConnected()){
+      try{ return await remotePost('sos', {name, color}); }
+      catch(e){ return {ok:false, error:'서버 연결에 실패했어요.'}; }
+    }
+    return Demo.sos(name, color);
   },
   async checkinToday(name){
     if(isConnected()){
@@ -1398,6 +1559,7 @@ function show(id){
   const el = document.getElementById('screen-'+id);
   if(el) el.classList.add('active');
   window.scrollTo(0,0);
+  if(id !== 'admin') stopAdminPolling();
 }
 function toast(msg){
   const wrap = $('#toastWrap');
@@ -1512,6 +1674,9 @@ function renderDashboard(){
   $('#batteryFill').style.width = pct + '%';
   $('#batteryNum').textContent = energy;
   $('#idSub').textContent = '감정평균점수 ' + (s.avgScore ? s.avgScore : '아직 없음');
+  const evo = evolutionOf(s.evolutionStage);
+  $('#evoBadge .evo-emoji').textContent = evo.emoji;
+  $('#evoBadgeText').textContent = `${evo.name}${evo.bonusPct ? ' · 에너지 +' + evo.bonusPct + '%' : ''}`;
   $('#doneEarn').classList.toggle('hidden', !state.doneToday.matching || !state.doneToday.situation);
   $('#doneJournal').classList.toggle('hidden', !state.doneToday.journal);
   // 사원증 대표 몬스터 (도감에서 직접 고른 몬스터 우선, 없으면 최근 획득 몬스터)
@@ -1539,11 +1704,13 @@ $all('[data-go]').forEach(el => {
 $('#gearBtn').addEventListener('click', openTeacherPinModal);
 
 // ===================== 7-1. 감정 체크인 (상시, 하루 횟수 제한 없음) =====================
-// 색상 선택은 1탭. 초록(평온)은 바로 기록, 그 외 색은 '마음을 다스려볼까?' 질문과 함께
-// 3가지 마음 다스리기 활동(숨 크게 쉬기 / 열까지 세어보기 / 마음 낙서장)을 실제로 체험할 수 있음.
-// 학습이 아닌 즉각적인 자기 인식·조절 지원 목적.
-const CHECKIN_STEPS = ['color', 'exercise', 'breathe', 'count', 'scribble', 'done'];
+// 색상 선택은 1탭(확인 버튼 없이 즉시 다음 화면으로 전환). 초록(평온)은 바로 기록, 그 외 색은
+// '마음을 다스려볼까?' 질문과 함께 3가지 감정 다스리기 도구(10초 세기 / 심호흡하기 / 긍정 카드
+// 뒤집기)를 실제로 체험할 수 있음. 🚨 빨강(위기) 구역을 선택하면 "선생님한테 알려줄까?" SOS
+// 버튼이 화면 하단에 상시 고정 노출됨. 도구는 상시·무제한 이용 가능하지만 에너지는 1시간당 1회만 지급.
 let checkinPendingZone = null;
+let checkinSosSent = false;
+let currentCheckinStep = 'color';
 
 function openCheckin(){
   const grid = $('#checkinZoneGrid');
@@ -1551,7 +1718,7 @@ function openCheckin(){
   CHECKIN_ZONES.forEach(zone => {
     const btn = document.createElement('button');
     btn.className = 'zone-btn ' + zone.cssClass;
-    btn.innerHTML = `<span class="zone-dot"></span><span>${zone.label}<br>${zone.sub}</span>`;
+    btn.innerHTML = `<span class="zone-face">${zone.face}</span><span class="zone-label">${zone.label}</span><span class="zone-sub">${zone.sub}</span>`;
     btn.addEventListener('click', () => selectZone(zone.key));
     grid.appendChild(btn);
   });
@@ -1560,15 +1727,19 @@ function openCheckin(){
 }
 function showCheckinStep(step){
   stopCheckinExercises(step);
+  currentCheckinStep = step;
   $('#checkinStepColor').classList.toggle('hidden', step !== 'color');
+  $('#checkinStepSos').classList.toggle('hidden', step !== 'sos');
   $('#checkinStepExercise').classList.toggle('hidden', step !== 'exercise');
-  $('#checkinExerciseBreathe').classList.toggle('hidden', step !== 'breathe');
-  $('#checkinExerciseCount').classList.toggle('hidden', step !== 'count');
-  $('#checkinExerciseScribble').classList.toggle('hidden', step !== 'scribble');
+  $('#checkinExerciseCount10').classList.toggle('hidden', step !== 'count10');
+  $('#checkinExerciseBreathe').classList.toggle('hidden', step !== 'breathe42');
+  $('#checkinExerciseCards').classList.toggle('hidden', step !== 'cards');
   $('#checkinStepDone').classList.toggle('hidden', step !== 'done');
-  if(step === 'breathe') startBreatheExercise();
-  else if(step === 'count') startCountExercise();
-  else if(step === 'scribble') startScribbleExercise();
+  if(step === 'count10') startCount10Exercise();
+  else if(step === 'breathe42') startBreathe42Exercise();
+  else if(step === 'cards') startCardsExercise();
+  const barMap = {exercise:'sosBarExercise', count10:'sosBarCount10', breathe42:'sosBarBreathe', cards:'sosBarCards'};
+  if(barMap[step]) renderSosBar(barMap[step]);
 }
 function closeCheckin(){
   stopCheckinExercises(null);
@@ -1577,11 +1748,20 @@ function closeCheckin(){
 
 function selectZone(zoneKey){
   checkinPendingZone = zoneKey;
+  checkinSosSent = false;
   if(zoneKey === 'green'){
-    // 평온은 따로 방법을 고를 필요 없이 바로 기록
-    submitCheckin(zoneKey, '평온');
+    // 평온은 따로 방법을 고를 필요 없이 바로 기록 (1-Tap 즉시 전환)
+    submitCheckin(zoneKey, '-');
     return;
   }
+  if(zoneKey === CRISIS_ZONE_KEY){
+    // 🚨 빨강(위기) 구역: 먼저 "선생님한테 알려줄까?"를 물어본 뒤 도구 선택으로 이동
+    showCheckinStep('sos');
+    return;
+  }
+  openExerciseList();
+}
+function openExerciseList(){
   const list = $('#checkinExerciseList');
   list.innerHTML = '';
   CHECKIN_EXERCISES.forEach(ex => {
@@ -1593,11 +1773,14 @@ function selectZone(zoneKey){
   });
   showCheckinStep('exercise');
 }
-async function submitCheckin(zoneKey, strategyText){
-  const res = await Api.checkin(state.student.name, zoneKey, strategyText);
+async function submitCheckin(zoneKey, toolText){
+  const res = await Api.checkin(state.student.name, zoneKey, toolText, checkinSosSent);
   if(!res.ok){ toast(res.error || '체크인에 실패했어요.'); return; }
   state.student.energy = res.energy;
-  $('#checkinDoneMsg').textContent = res.gained > 0 ? `에너지 +${res.gained}을 받았어요!` : '체크인이 기록됐어요!';
+  $('#checkinDoneMsg').textContent = res.gained > 0
+    ? `에너지 +${res.gained}을 받았어요!`
+    : '체크인이 기록됐어요! (에너지는 1시간에 한 번만 지급돼요)';
+  $('#sosSentBadgeDone').classList.toggle('hidden', !checkinSosSent);
   showCheckinStep('done');
   renderDashboard();
 }
@@ -1606,103 +1789,131 @@ $('#checkinCancelBtn1').addEventListener('click', closeCheckin);
 $('#checkinCancelBtn2').addEventListener('click', closeCheckin);
 $('#checkinDoneOkBtn').addEventListener('click', closeCheckin);
 $('#checkinBreatheBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
-$('#checkinCountBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
-$('#checkinScribbleBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
+$('#count10BackBtn').addEventListener('click', () => showCheckinStep('exercise'));
+$('#cardsBackBtn').addEventListener('click', () => showCheckinStep('exercise'));
 
-// ---- 활동 1: 숨 크게 쉬기 (호흡 원 애니메이션 + 3번 반복 후 자동 완료) ----
-let checkinBreathePhaseTimer = null;
-function startBreatheExercise(){
-  let cycle = 1, phase = 0;
-  const text = $('#checkinBreathText'), countEl = $('#checkinBreathCount');
-  const phrases = ['숨을 크게 들이쉬어요...', '천천히 내쉬어요...'];
-  text.textContent = phrases[0];
-  countEl.textContent = `${cycle} / 3번째 숨`;
-  checkinBreathePhaseTimer = setInterval(() => {
-    phase = (phase + 1) % 2;
-    text.textContent = phrases[phase];
-    if(phase === 0){
-      cycle++;
-      if(cycle > 3){
-        stopBreatheExercise();
-        submitCheckin(checkinPendingZone, '숨 크게 쉬기');
-        return;
-      }
-      countEl.textContent = `${cycle} / 3번째 숨`;
+// ---- 🚨 SOS "선생님한테 알려줄까?" ----
+async function sendSos(){
+  if(checkinSosSent) return;
+  checkinSosSent = true;
+  try{ await Api.sos(state.student.name, checkinPendingZone); }
+  catch(e){ /* 네트워크 실패해도 학생 경험은 막지 않음 */ }
+  toast('선생님께 알려드렸어요! 🚨');
+  const barMap = {exercise:'sosBarExercise', count10:'sosBarCount10', breathe42:'sosBarBreathe', cards:'sosBarCards'};
+  if(barMap[currentCheckinStep]) renderSosBar(barMap[currentCheckinStep]);
+}
+function renderSosBar(elId){
+  const bar = document.getElementById(elId);
+  if(!bar) return;
+  const show = checkinPendingZone === CRISIS_ZONE_KEY;
+  bar.classList.toggle('hidden', !show);
+  if(!show) return;
+  if(checkinSosSent){
+    bar.innerHTML = `<div class="sos-sent-badge">🚨 선생님께 알려드렸어요! 곧 도와주러 오실 거예요.</div>`;
+  } else {
+    bar.innerHTML = `<button type="button" class="sos-btn">🚨 선생님한테 알려줄까?</button>`;
+    bar.querySelector('.sos-btn').addEventListener('click', sendSos);
+  }
+}
+$('#sosYesBtn').addEventListener('click', async () => { await sendSos(); openExerciseList(); });
+$('#sosNoBtn').addEventListener('click', () => openExerciseList());
+
+// ---- 도구 1: ⏱️ 10초 세기 (몬스터 애니메이션 카운트다운 10→1, 음성 가이드 포함) ----
+let checkinCount10Timer = null;
+function speakKorean(text){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.95;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* 음성 미지원 브라우저는 무시 — 숫자는 항상 화면에 표시됨 */ }
+}
+function startCount10Exercise(){
+  let n = 10;
+  const numberEl = $('#count10Number');
+  numberEl.textContent = String(n);
+  speakKorean(String(n));
+  checkinCount10Timer = setInterval(() => {
+    n--;
+    if(n <= 0){
+      stopCount10Exercise();
+      numberEl.textContent = '0';
+      speakKorean('다했어요!');
+      setTimeout(() => submitCheckin(checkinPendingZone, '10초 세기'), 700);
+      return;
     }
-  }, 4000);
+    numberEl.textContent = String(n);
+    speakKorean(String(n));
+  }, 1000);
+}
+function stopCount10Exercise(){
+  if(checkinCount10Timer){ clearInterval(checkinCount10Timer); checkinCount10Timer = null; }
+}
+
+// ---- 도구 2: 🌬️ 심호흡하기 (마시기 4초 → 멈추기 2초 → 내쉬기 4초, 3회 반복 후 자동 완료) ----
+let checkinBreathe42Timer = null;
+function startBreathe42Exercise(){
+  const text = $('#checkinBreathText'), countEl = $('#checkinBreathCount');
+  const phases = [
+    {label:'숨을 크게 들이쉬어요... (4초)', ms:4000},
+    {label:'잠깐 멈춰요... (2초)', ms:2000},
+    {label:'천천히 내쉬어요... (4초)', ms:4000}
+  ];
+  let cycle = 1, phaseIdx = 0;
+  function runPhase(){
+    countEl.textContent = `${cycle} / 3번째 숨`;
+    text.textContent = phases[phaseIdx].label;
+    const ms = phases[phaseIdx].ms;
+    checkinBreathe42Timer = setTimeout(() => {
+      phaseIdx++;
+      if(phaseIdx >= phases.length){
+        phaseIdx = 0;
+        cycle++;
+        if(cycle > 3){
+          submitCheckin(checkinPendingZone, '심호흡하기');
+          return;
+        }
+      }
+      runPhase();
+    }, ms);
+  }
+  runPhase();
 }
 function stopBreatheExercise(){
-  if(checkinBreathePhaseTimer){ clearInterval(checkinBreathePhaseTimer); checkinBreathePhaseTimer = null; }
+  if(checkinBreathe42Timer){ clearTimeout(checkinBreathe42Timer); checkinBreathe42Timer = null; }
 }
 
-// ---- 활동 2: 열까지 세어보기 (탭할 때마다 숫자 증가, 10에서 자동 완료) ----
-let checkinCountValue = 0;
-function startCountExercise(){
-  checkinCountValue = 0;
-  const circle = $('#checkinCountCircle');
-  circle.textContent = '0';
-  circle.classList.remove('pop');
-}
-$('#checkinCountCircle').addEventListener('click', () => {
-  if(checkinCountValue >= 10) return;
-  checkinCountValue++;
-  const circle = $('#checkinCountCircle');
-  circle.textContent = String(checkinCountValue);
-  circle.classList.remove('pop'); void circle.offsetWidth; circle.classList.add('pop');
-  if(checkinCountValue >= 10){
-    setTimeout(() => submitCheckin(checkinPendingZone, '열까지 세어보기'), 500);
-  }
-});
-
-// ---- 활동 3: 마음 낙서장 (캔버스에 자유롭게 그리기) ----
-let checkinScribbleDrawing = false, checkinScribbleCtx = null;
-function startScribbleExercise(){
-  const canvas = $('#checkinScribbleCanvas');
-  checkinScribbleCtx = canvas.getContext('2d');
-  clearScribbleCanvas();
-}
-function clearScribbleCanvas(){
-  const canvas = $('#checkinScribbleCanvas');
-  if(!checkinScribbleCtx) checkinScribbleCtx = canvas.getContext('2d');
-  checkinScribbleCtx.fillStyle = '#ffffff';
-  checkinScribbleCtx.fillRect(0, 0, canvas.width, canvas.height);
-}
-function scribblePoint(e){
-  const canvas = $('#checkinScribbleCanvas');
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
-  return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
-}
-(function initScribbleCanvas(){
-  const canvas = $('#checkinScribbleCanvas');
-  const colors = ['#6c5ce7', '#00b894', '#fd9644', '#ff6b6b', '#4a69bd'];
-  let colorIdx = 0;
-  canvas.addEventListener('pointerdown', (e) => {
-    checkinScribbleDrawing = true;
-    colorIdx = (colorIdx + 1) % colors.length;
-    const p = scribblePoint(e);
-    checkinScribbleCtx.strokeStyle = colors[colorIdx];
-    checkinScribbleCtx.lineWidth = 6;
-    checkinScribbleCtx.lineCap = 'round';
-    checkinScribbleCtx.beginPath();
-    checkinScribbleCtx.moveTo(p.x, p.y);
-    canvas.setPointerCapture(e.pointerId);
+// ---- 도구 3: 🃏 긍정 카드 뒤집기 (3장 중 1장 선택 시 뒤집히며 응원 메시지 출력) ----
+let cardsPicked = false;
+function startCardsExercise(){
+  cardsPicked = false;
+  $('#cardsMessage').textContent = '';
+  $('#cardsDoneBtn').classList.add('hidden');
+  const row = $('#cardsRow');
+  row.innerHTML = '';
+  shuffle(POSITIVE_CARD_MESSAGES.slice()).slice(0, 3).forEach((msg) => {
+    const card = document.createElement('div');
+    card.className = 'flip-card';
+    card.innerHTML = `<div class="flip-card-inner">
+      <div class="flip-card-face flip-card-front">🃏</div>
+      <div class="flip-card-face flip-card-back">👹</div>
+    </div>`;
+    card.addEventListener('click', () => {
+      if(cardsPicked) return;
+      cardsPicked = true;
+      card.classList.add('flipped');
+      $('#cardsMessage').textContent = msg;
+      $('#cardsDoneBtn').classList.remove('hidden');
+    });
+    row.appendChild(card);
   });
-  canvas.addEventListener('pointermove', (e) => {
-    if(!checkinScribbleDrawing) return;
-    const p = scribblePoint(e);
-    checkinScribbleCtx.lineTo(p.x, p.y);
-    checkinScribbleCtx.stroke();
-  });
-  const stopDrawing = () => { checkinScribbleDrawing = false; };
-  canvas.addEventListener('pointerup', stopDrawing);
-  canvas.addEventListener('pointercancel', stopDrawing);
-})();
-$('#checkinScribbleClearBtn').addEventListener('click', clearScribbleCanvas);
-$('#checkinScribbleDoneBtn').addEventListener('click', () => submitCheckin(checkinPendingZone, '마음 낙서장'));
+}
+$('#cardsDoneBtn').addEventListener('click', () => submitCheckin(checkinPendingZone, '긍정 카드 뒤집기'));
 
 function stopCheckinExercises(nextStep){
-  if(nextStep !== 'breathe') stopBreatheExercise();
+  if(nextStep !== 'count10') stopCount10Exercise();
+  if(nextStep !== 'breathe42') stopBreatheExercise();
 }
 
 // ===================== 8. 감정 에너지 획득 (매칭 + 상황표현) =====================
@@ -2020,8 +2231,50 @@ $('#submitJournalBtn').addEventListener('click', async () => {
 async function openShop(){
   const boot = await Api.bootstrap();
   state.shopItems = boot.ok ? boot.shopItems : LocalDB.read('shopItems', SHOP_ITEMS_DEFAULT);
+  renderEvoShopCard();
   renderShop();
   show('shop');
+}
+/** 진화의 돌 — 구매 즉시 몬스터 진화 + 일일 활동 에너지 배율 증가 (PRD v2.0 §3.3) */
+function renderEvoShopCard(){
+  const card = $('#evoShopCard');
+  const stage = Number(state.student.evolutionStage)||0;
+  const cur = evolutionOf(stage);
+  if(stage >= 5){
+    card.innerHTML = `
+      <div class="evo-shop-title">🌟 몬스터 진화</div>
+      <div class="evo-shop-stage-row"><span class="evo-shop-emoji">${cur.emoji}</span></div>
+      <div class="evo-shop-max">${cur.name} · 에너지 +${cur.bonusPct}% (최종 단계예요!)</div>
+    `;
+    return;
+  }
+  const next = evolutionOf(stage + 1);
+  const canBuy = Number(state.student.energy) >= next.stoneCost;
+  card.innerHTML = `
+    <div class="evo-shop-title">🌟 몬스터 진화</div>
+    <div class="evo-shop-stage-row">
+      <span class="evo-shop-emoji">${cur.emoji}</span>
+      <span class="evo-shop-arrow">➜</span>
+      <span class="evo-shop-emoji">${next.emoji}</span>
+    </div>
+    <div class="evo-shop-bonus">${cur.name} → ${next.name} (에너지 +${next.bonusPct}%)</div>
+    <button class="btn ${canBuy?'':'secondary'} block" id="buyStoneBtn" style="margin-top:12px;" ${canBuy?'':'disabled'}>
+      ${next.stoneName} 구매하기 (${next.stoneCost} ⚡)
+    </button>
+  `;
+  const btn = $('#buyStoneBtn');
+  if(btn){
+    btn.addEventListener('click', async () => {
+      const res = await Api.buyStone(state.student.name);
+      if(!res.ok){ toast(res.error || '진화에 실패했어요.'); return; }
+      state.student.energy = res.energy;
+      state.student.evolutionStage = res.stage;
+      toast(`✨ ${res.evolution.name}(으)로 진화했어요! 에너지 +${res.evolution.bonusPct}%`);
+      renderDashboard();
+      renderEvoShopCard();
+      renderShop();
+    });
+  }
 }
 function renderShop(){
   const grid = $('#shopGrid');
@@ -2280,6 +2533,7 @@ async function submitTeacherPin(){
   await openAdmin();
 }
 
+let adminPollTimer = null;
 async function openAdmin(){
   const res = await Api.students();
   const select = $('#adminStudentSelect');
@@ -2295,25 +2549,48 @@ async function openAdmin(){
   $('#adminMsg').textContent = '';
   $('#adminScriptUrl').value = localStorage.getItem('emc_device_script_url') || '';
   updateAdminConnStatus();
-  await renderAdminCheckinTimeline();
+  await renderAdminCrisisList();
   show('admin');
+  stopAdminPolling();
+  adminPollTimer = setInterval(renderAdminCrisisList, 20000);
 }
-async function renderAdminCheckinTimeline(){
-  const wrap = $('#adminCheckinTimeline');
-  const name = $('#adminStudentSelect').value;
-  if(!name){ wrap.innerHTML = '<span class="empty-hint" style="padding:10px;">학생을 선택해주세요.</span>'; return; }
-  const res = await Api.checkinToday(name);
-  const list = res.ok ? res.checkins : [];
-  if(!list.length){ wrap.innerHTML = '<span class="empty-hint" style="padding:10px;">오늘 체크인 기록이 없어요.</span>'; return; }
-  wrap.innerHTML = list.map(c => {
-    const zone = findZone(c.색상) || {dotColor:'#ccc', label:c.색상};
-    return `<div class="checkin-dot-wrap" title="${zone.label} · ${c.선택전략||''}">
-      <div class="checkin-dot" style="background:${zone.dotColor}"></div>
-      <div class="checkin-dot-time">${c.시간||''}</div>
+function stopAdminPolling(){
+  if(adminPollTimer){ clearInterval(adminPollTimer); adminPollTimer = null; }
+}
+/**
+ * 🚨 오늘의 감정 체크인 현황 (PRD v2.0 §4.1) — 전체 학생 시간순 타임라인.
+ * 오늘 빨강 구역 2회 이상이거나 SOS 도움 요청이 있으면 '위기 학생'으로 맨 위 고정 + 붉은 깜빡임 강조.
+ */
+async function renderAdminCrisisList(){
+  const wrap = $('#adminCrisisList');
+  const studentsRes = await Api.students();
+  const students = studentsRes.ok ? studentsRes.students : [];
+  if(!students.length){ wrap.innerHTML = '<span class="empty-hint" style="padding:10px;">등록된 학생이 없어요.</span>'; return; }
+
+  const rows = await Promise.all(students.map(async s => {
+    const res = await Api.checkinToday(s.name);
+    const list = (res.ok ? res.checkins : []).slice().sort((a,b) => a.시간 < b.시간 ? -1 : 1);
+    const redCount = list.filter(c => c.색상 === CRISIS_ZONE_KEY).length;
+    const hasSos = list.some(c => c.도움요청 === 'Y');
+    const isCrisis = redCount >= CRISIS_RED_COUNT_THRESHOLD || hasSos;
+    return {name: s.name, list, isCrisis, hasSos};
+  }));
+  rows.sort((a, b) => (b.isCrisis - a.isCrisis) || a.name.localeCompare(b.name, 'ko'));
+
+  wrap.innerHTML = rows.map(r => {
+    const dots = r.list.length
+      ? r.list.map(c => {
+          const zone = findZone(c.색상);
+          const face = c.이모지 || (zone ? zone.face : '❔');
+          return `<span class="crisis-dot" title="${c.사용도구||''}">${c.시간||''} ${face}</span>`;
+        }).join('')
+      : `<span class="empty-hint">오늘 체크인 기록이 없어요.</span>`;
+    return `<div class="crisis-row ${r.isCrisis ? 'is-crisis' : ''}">
+      <div class="crisis-name">${r.isCrisis ? '🚨' : '🙂'} ${r.name} 학생 ${r.hasSos ? '<span class="crisis-tag">도움요청!</span>' : ''}</div>
+      <div class="crisis-dots">${dots}</div>
     </div>`;
   }).join('');
 }
-$('#adminStudentSelect').addEventListener('change', renderAdminCheckinTimeline);
 function updateAdminConnStatus(){
   $('#adminConnStatus').innerHTML = isConnected()
     ? '<span class="badge on">🟢 현재 이 기기는 스프레드시트에 연동되어 있어요</span>'

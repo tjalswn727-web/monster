@@ -9,12 +9,15 @@
  * 시트 구성 (없으면 자동 생성 + 헤더 세팅):
  *   학생목록, 감정단어, 학생에너지, 상황카드, 상황표현기록,
  *   감정일지, 매점상품, 구매기록, 몬스터보관함, 진화문장기록, 감정체크인기록, 설정
+ *
+ * v2.0 변경점: 학생목록에 진화단계/체크인쿨다운 컬럼 추가, 감정체크인기록에
+ * 이모지/사용도구/도움요청 컬럼 추가(저시력 접근성 + 교사 SOS 알림 + 진화의 돌 대응).
  */
 
 // ===== 공통 설정 =====
 
 var SHEET_HEADERS = {
-  '학생목록': ['학생이름', 'PIN', '보유에너지', '감정평균점수', '대표몬스터기록ID'],
+  '학생목록': ['학생이름', 'PIN', '보유에너지', '감정평균점수', '대표몬스터기록ID', '진화단계', '체크인쿨다운'],
   '감정단어': ['번호', '카테고리', '단어', '뜻'],
   '학생에너지': ['기록ID', '학생', '날짜', '활동', '획득에너지', '사용에너지'],
   '상황카드': ['상황ID', '상황설명', '감정후보1', '감정후보2', '감정후보3', '감정후보4'],
@@ -24,7 +27,7 @@ var SHEET_HEADERS = {
   '구매기록': ['구매ID', '학생', '날짜', '상품명', '차감에너지'],
   '몬스터보관함': ['기록ID', '학생', '날짜', '몬스터ID', '몬스터명', '몬스터이미지', '몬스터타입', '습득한감정', '진화여부'],
   '진화문장기록': ['기록ID', '학생', '날짜', '몬스터기록ID', '감정단어', '작성한문장'],
-  '감정체크인기록': ['기록ID', '학생', '날짜', '시간', '색상', '선택전략', '획득에너지'],
+  '감정체크인기록': ['기록ID', '학생', '날짜', '시간', '색상', '이모지', '사용도구', '도움요청', '획득에너지'],
   '설정': ['key', 'value']
 };
 
@@ -33,8 +36,23 @@ var ENERGY_POLICY = {
   SITUATION: 300,
   JOURNAL: 200,
   EVOLVE: 100,
-  CHECKIN: 20
+  CHECKIN: 5,
+  CHECKIN_COOLDOWN_MS: 60 * 60 * 1000 // 1시간
 };
+
+// 몬스터 진화 단계 (0~5단계, PRD v2.0 §3.3) — 프론트엔드 EVOLUTION_STAGES와 동일하게 유지
+var EVOLUTION_STAGES = [
+  { stage: 0, name: '몬스터 알',     emoji: '🥚',   bonusPct: 0,   stoneName: null,             stoneCost: 0 },
+  { stage: 1, name: '아기 몬스터',   emoji: '🐣',   bonusPct: 20,  stoneName: '1단계 진화의 돌', stoneCost: 400 },
+  { stage: 2, name: '주니어 몬스터', emoji: '🐲',   bonusPct: 40,  stoneName: '2단계 진화의 돌', stoneCost: 800 },
+  { stage: 3, name: '시니어 몬스터', emoji: '🐉',   bonusPct: 60,  stoneName: '3단계 진화의 돌', stoneCost: 1400 },
+  { stage: 4, name: '베테랑 몬스터', emoji: '🔥🐉', bonusPct: 80,  stoneName: '4단계 진화의 돌', stoneCost: 2200 },
+  { stage: 5, name: '최종 몬스터',   emoji: '👑🐉', bonusPct: 100, stoneName: '5단계 진화의 돌', stoneCost: 3200 }
+];
+
+// 저시력/색약 접근성: 4색 구역 표정 이모지 (프론트엔드 CHECKIN_ZONES와 동일)
+var CHECKIN_ZONE_FACE = { blue: '😢', green: '😊', yellow: '😬', red: '😡' };
+var CRISIS_ZONE_KEY = 'red';
 
 // ===== 엔트리 포인트 =====
 
@@ -103,6 +121,9 @@ function doPost(e) {
       case 'purchase':
         result = handlePurchase(body.name, body.productId);
         break;
+      case 'buyStone':
+        result = handleBuyStone(body.name);
+        break;
       case 'evolve':
         result = handleEvolve(body.name, body.recordId, body.monster, body.sentences);
         break;
@@ -110,7 +131,10 @@ function doPost(e) {
         result = handleSetAvatar(body.name, body.recordId);
         break;
       case 'checkin':
-        result = handleCheckin(body.name, body.color, body.strategy);
+        result = handleCheckin(body.name, body.color, body.tool, body.sos);
+        break;
+      case 'sos':
+        result = handleSos(body.name, body.color);
         break;
       case 'teacherAuth':
         result = handleTeacherAuth(body.pin);
@@ -238,8 +262,16 @@ function getStudentRow(name) {
 }
 
 function createStudent(name, pin) {
-  appendRow('학생목록', { 학생이름: name, PIN: pin, 보유에너지: 0, 감정평균점수: 0 });
+  appendRow('학생목록', { 학생이름: name, PIN: pin, 보유에너지: 0, 감정평균점수: 0, 진화단계: 0 });
   return getStudentRow(name);
+}
+
+/** 학생의 현재 진화 단계에 따른 일일 활동 에너지 배율 (PRD v2.0 §3.3) */
+function getEnergyMultiplier(name) {
+  var student = getStudentRow(name);
+  var stage = student ? (Number(student['진화단계']) || 0) : 0;
+  stage = Math.max(0, Math.min(5, stage));
+  return 1 + (EVOLUTION_STAGES[stage].bonusPct / 100);
 }
 
 /** 학생 에너지 증감 + 원장 기록 (락으로 동시성 보호) */
@@ -321,7 +353,8 @@ function handleLogin(name, pin) {
     student: {
       name: student.학생이름,
       energy: student.보유에너지,
-      avgScore: student.감정평균점수
+      avgScore: student.감정평균점수,
+      evolutionStage: Number(student['진화단계']) || 0
     }
   };
 }
@@ -339,7 +372,7 @@ function handleState(name) {
   }
   return {
     ok: true,
-    student: { name: student.학생이름, energy: student.보유에너지, avgScore: student.감정평균점수 },
+    student: { name: student.학생이름, energy: student.보유에너지, avgScore: student.감정평균점수, evolutionStage: Number(student['진화단계']) || 0 },
     doneToday: {
       matching: hasActivityToday(name, '카드매칭'),
       situation: hasActivityToday(name, '상황표현'),
@@ -367,14 +400,16 @@ function handleMatching(name, words) {
   if (hasActivityToday(name, '카드매칭')) {
     return { ok: false, error: '오늘은 이미 카드 매칭을 완료했어요!' };
   }
-  var energy = adjustEnergy(name, '카드매칭', ENERGY_POLICY.MATCHING, 0);
-  return { ok: true, gained: ENERGY_POLICY.MATCHING, energy: energy };
+  var gained = Math.round(ENERGY_POLICY.MATCHING * getEnergyMultiplier(name));
+  var energy = adjustEnergy(name, '카드매칭', gained, 0);
+  return { ok: true, gained: gained, energy: energy };
 }
 
 function handleSituation(name, situationId, emotions, expression, matchedWords) {
   if (hasActivityToday(name, '상황표현')) {
     return { ok: false, error: '오늘은 이미 상황 감정표현을 완료했어요!' };
   }
+  var gained = Math.round(ENERGY_POLICY.SITUATION * getEnergyMultiplier(name));
   appendRow('상황표현기록', {
     기록ID: newId('sit'),
     학생: name,
@@ -382,11 +417,11 @@ function handleSituation(name, situationId, emotions, expression, matchedWords) 
     상황ID: situationId,
     선택한감정: (emotions || []).join(','),
     작성한표현방법: expression || '',
-    획득에너지: ENERGY_POLICY.SITUATION
+    획득에너지: gained
   });
-  var energy = adjustEnergy(name, '상황표현', ENERGY_POLICY.SITUATION, 0);
+  var energy = adjustEnergy(name, '상황표현', gained, 0);
 
-  return { ok: true, gained: ENERGY_POLICY.SITUATION, energy: energy };
+  return { ok: true, gained: gained, energy: energy };
 }
 
 /** 몬스터 배정 (matching+situation 완료 후 프론트에서 호출) */
@@ -410,6 +445,7 @@ function handleJournal(name, score, emotions, note) {
   if (hasActivityToday(name, '주식회사일지')) {
     return { ok: false, error: '오늘은 이미 주식회사 일지를 작성했어요!' };
   }
+  var gained = Math.round(ENERGY_POLICY.JOURNAL * getEnergyMultiplier(name));
   appendRow('감정일지', {
     기록ID: newId('jrn'),
     학생: name,
@@ -417,11 +453,11 @@ function handleJournal(name, score, emotions, note) {
     '5점척도점수': score,
     선택한감정어휘: (emotions || []).join(','),
     학교생활일지: note || '',
-    획득에너지: ENERGY_POLICY.JOURNAL
+    획득에너지: gained
   });
-  var energy = adjustEnergy(name, '주식회사일지', ENERGY_POLICY.JOURNAL, 0);
+  var energy = adjustEnergy(name, '주식회사일지', gained, 0);
   var avg = updateAvgEmotionScore(name);
-  return { ok: true, gained: ENERGY_POLICY.JOURNAL, energy: energy, avgScore: avg };
+  return { ok: true, gained: gained, energy: energy, avgScore: avg };
 }
 
 function handlePurchase(name, productId) {
@@ -453,6 +489,41 @@ function handlePurchase(name, productId) {
     차감에너지: price
   });
   return { ok: true, energy: energy, productName: productName };
+}
+
+/**
+ * 진화의 돌 구매 — 구매 즉시 몬스터 진화 + 일일 활동 에너지 배율 증가 (PRD v2.0 §3.3).
+ * 0~5단계를 순서대로만 구매 가능하며, 단계별 필요 에너지는 EVOLUTION_STAGES 참고.
+ */
+function handleBuyStone(name) {
+  var next;
+  var stage;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sheet = getSheet('학생목록');
+    var idx = findRowIndexByValue(sheet, 1, name);
+    if (idx === -1) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+    var stageCol = ensureColumn('학생목록', '진화단계');
+    stage = Number(sheet.getRange(idx, stageCol).getValue()) || 0;
+    if (stage >= 5) return { ok: false, error: '이미 최종 몬스터예요! 더 이상 진화할 수 없어요.' };
+    next = EVOLUTION_STAGES[stage + 1];
+    var current = Number(sheet.getRange(idx, 3).getValue()) || 0;
+    if (current < next.stoneCost) return { ok: false, error: '에너지가 부족해요.' };
+    sheet.getRange(idx, stageCol).setValue(stage + 1);
+  } finally {
+    lock.releaseLock();
+  }
+
+  var energy = adjustEnergy(name, '진화의돌구매:' + next.stoneName, 0, next.stoneCost);
+  appendRow('구매기록', {
+    구매ID: newId('buy'),
+    학생: name,
+    날짜: todayStr(),
+    상품명: next.stoneName,
+    차감에너지: next.stoneCost
+  });
+  return { ok: true, energy: energy, stage: stage + 1, evolution: next };
 }
 
 /**
@@ -512,23 +583,46 @@ function handleVaultAll() {
 
 function handleStudentList() {
   var students = sheetToObjects('학생목록').map(function (s) {
-    return { name: s.학생이름, energy: s.보유에너지, avgScore: s.감정평균점수 };
+    return { name: s.학생이름, energy: s.보유에너지, avgScore: s.감정평균점수, evolutionStage: Number(s['진화단계']) || 0 };
   });
   return { ok: true, students: students };
 }
 
 /**
  * 감정 체크인 — 하루 중 언제든, 몇 번이든 기록 가능 (활동 완료 여부 체크 없음).
- * 학습보다 즉각적인 자기 인식·조절 지원이 목적이라 소액 에너지만 지급.
+ * 도구(tool) 이용은 상시·무제한이지만, 에너지는 1시간당 1회만 지급(쿨다운).
+ * sos=true면 이 기록에 도움요청(Y) 표시가 남음 (실시간 알림 자체는 handleSos에서 즉시 처리).
  */
-function handleCheckin(name, color, strategy) {
-  if (!getStudentRow(name)) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+function handleCheckin(name, color, tool, sos) {
+  var sheet = getSheet('학생목록');
+  var idx = findRowIndexByValue(sheet, 1, name);
+  if (idx === -1) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+
+  var cooldownCol = ensureColumn('학생목록', '체크인쿨다운');
+  var last = Number(sheet.getRange(idx, cooldownCol).getValue()) || 0;
+  var now = Date.now();
+  var offCooldown = (now - last) >= ENERGY_POLICY.CHECKIN_COOLDOWN_MS;
+  var gained = offCooldown ? Math.round(ENERGY_POLICY.CHECKIN * getEnergyMultiplier(name)) : 0;
+  if (offCooldown) sheet.getRange(idx, cooldownCol).setValue(now);
+
   appendRow('감정체크인기록', {
     기록ID: newId('chk'), 학생: name, 날짜: todayStr(), 시간: nowTimeStr(),
-    색상: color, 선택전략: strategy || '', 획득에너지: ENERGY_POLICY.CHECKIN
+    색상: color, 이모지: CHECKIN_ZONE_FACE[color] || '', 사용도구: tool || '-',
+    도움요청: sos ? 'Y' : 'N', 획득에너지: gained
   });
-  var energy = adjustEnergy(name, '감정체크인', ENERGY_POLICY.CHECKIN, 0);
-  return { ok: true, gained: ENERGY_POLICY.CHECKIN, energy: energy };
+  var energy = adjustEnergy(name, '감정체크인', gained, 0);
+  return { ok: true, gained: gained, energy: energy };
+}
+
+/** 🚨 SOS "선생님한테 알려줄까?" — 즉시 기록 + 교사 관리자 모드 실시간 경고용 (에너지 지급 없음) */
+function handleSos(name, color) {
+  if (!getStudentRow(name)) return { ok: false, error: '학생을 찾을 수 없습니다.' };
+  appendRow('감정체크인기록', {
+    기록ID: newId('sos'), 학생: name, 날짜: todayStr(), 시간: nowTimeStr(),
+    색상: color, 이모지: CHECKIN_ZONE_FACE[color] || '😡', 사용도구: '🚨 SOS 요청',
+    도움요청: 'Y', 획득에너지: 0
+  });
+  return { ok: true };
 }
 
 /** 교사 관리자 모드 — 특정 학생의 오늘 체크인 타임라인(시간순) */
